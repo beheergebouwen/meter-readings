@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://login.microsoftonline.com https://graph.microsoft.com; frame-src https://login.microsoftonline.com; form-action 'self'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Meter Readings</title>
+<title>Meterstanden</title>
 <script>
 // ===== SETTINGS: fill in clientId after you register the app in Entra =====
 const CONFIG = {
@@ -17,8 +17,8 @@ const CONFIG = {
 // ==========================================================================
 </script>
 <style>
-:root{--bg:#f4f6f5;--card:#fff;--ink:#17231f;--mute:#5a6a64;--line:#d5ddd9;--acc:#0b6b50;--accink:#fff;--bad:#a32020}
-@media(prefers-color-scheme:dark){:root{--bg:#111816;--card:#1a2421;--ink:#e6eeeb;--mute:#9bada6;--line:#33413c;--acc:#58c4a0;--accink:#0b1a15;--bad:#ff9c9c}}
+:root{--bg:#f4f6f5;--card:#fff;--ink:#17231f;--mute:#5a6a64;--line:#d5ddd9;--acc:#0b6b50;--accink:#fff;--bad:#a32020;--exp:#c3ccc8;--warn:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#111816;--card:#1a2421;--ink:#e6eeeb;--mute:#9bada6;--line:#33413c;--acc:#58c4a0;--accink:#0b1a15;--bad:#ff9c9c;--exp:#50615a;--warn:#f0bf62}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main,#labelPage{max-width:900px;margin:auto;padding:20px 16px 60px}
@@ -45,6 +45,10 @@ th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-spac
 .link{border:0;background:none;padding:4px 0;text-align:left;overflow-wrap:anywhere;width:100%}
 .link:hover b{text-decoration:underline}
 .reg{display:grid;grid-template-columns:minmax(0,1fr) 170px 130px;gap:4px 12px;align-items:center;margin-top:8px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px}.foot p{margin:0;font-size:.9rem;flex:1;min-width:180px}
+.scan .noscan{display:none!important}.scan .meter{border-top:0;padding-top:0}.scan .meter h2{font-size:1.35rem;line-height:1.3;margin:0 0 10px;overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 12px}.facts dt{color:var(--mute)}.facts dd{margin:0;overflow-wrap:anywhere}
+.scan .reg{border-top:1px solid var(--line);padding-top:10px;grid-template-columns:minmax(0,1fr) 130px}.scan .reg>.info{grid-column:1/-1}.scan .reg .mute{color:var(--ink);font-size:1rem}.scan .reg input[inputmode]{font-size:1.3rem;min-height:54px}.scan .foot .save{width:100%;min-height:54px;font-size:1.1rem}
 .check{display:flex;align-items:center;gap:6px;font-size:.85rem}.check input{width:20px;min-height:20px}
 .err{grid-column:1/-1;font-size:.9rem;margin:0}input.wrong{border-color:var(--bad)}
 .tip{border-left:3px solid var(--acc);padding-left:8px;overflow-wrap:anywhere}
@@ -55,88 +59,137 @@ dialog::backdrop{background:rgb(0 0 0/.5)}textarea{font:inherit;width:100%;min-h
 .wide{grid-column:1/-1}.counter{display:grid;grid-template-columns:2fr 1.4fr 1fr auto;gap:8px;align-items:end;margin-top:8px}
 .head{display:flex;gap:8px;align-items:flex-start}.head .link{flex:1}
 @media(max-width:600px){.counter{grid-template-columns:1fr 1fr}}
+.pic{display:inline-flex;vertical-align:middle;flex:none}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--line);border-radius:12px;padding:4px;margin-top:12px;width:fit-content;max-width:100%}.seg.mid{margin-left:auto;margin-right:auto}
+.seg button{border:0;background:none;border-radius:9px;display:flex;gap:6px;align-items:center;padding:6px 12px;min-height:40px}.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.pics{background:none;padding:0;gap:8px;width:auto}.pics button{flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);min-width:92px;padding:10px 8px;font-size:.85rem;flex:1}.pics button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
+#hCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,390px),1fr));gap:14px;margin-top:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 1px 3px rgb(0 0 0/.06)}
+.cardhead{display:flex;gap:14px;align-items:center;border:0;background:none;width:100%;text-align:left;padding:0}.cardhead>div{flex:1}.chev{font-size:1.6rem;color:var(--mute)}
+.big{line-height:1.2}.big b{font-size:1.7rem}.facts2{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:grid;gap:6px}
+.fact{display:flex;gap:8px;align-items:center;font-size:.93rem}.fact.warn{color:var(--warn)}.own{margin:10px 0 6px;font-size:.93rem}
+.track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.track div{height:100%;background:#2a78d6;border-radius:4px}
+.per{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}.prow{border:0;background:none;width:100%;padding:6px 0;text-align:left}.ptop{display:flex;justify-content:space-between;gap:8px;font-size:.93rem;margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}.tile{background:var(--bg);border-radius:12px;padding:12px 14px}
+.chart{position:relative;margin-top:14px}.chart svg{display:block;touch-action:pan-y}.ax{font-size:11px;fill:var(--mute)}.legend{display:flex;gap:16px;font-size:.88rem;margin-bottom:4px}.legend i,.tip2 i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+.tip2{position:absolute;top:26px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;box-shadow:0 4px 14px rgb(0 0 0/.18);font-size:.88rem;pointer-events:none;white-space:nowrap}
+details{margin-top:12px}summary{cursor:pointer;padding:8px 0;font-weight:600}.flag{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}.flag>div:first-child{flex:1 1 320px;overflow-wrap:anywhere}.flag .row{margin:0;align-items:start}
+.bhead{margin:24px 0 6px}.wrap{white-space:normal;min-width:220px}.wrap b,.wrap .link:hover b{text-decoration:none}
+@media(max-width:600px){#tabs{display:grid;grid-template-columns:repeat(5,1fr);width:100%}#tabs button{flex-direction:column;font-size:.68rem;padding:6px 1px;gap:2px}}
 #msg{position:sticky;top:0;background:var(--bg);z-index:1;min-height:1.5em;margin:12px 0 0;padding:4px 0;font-weight:600}
 #qr svg{display:block;width:160px;height:160px;background:#fff}
 #labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4mm;margin-top:16px}
 .lab{background:#fff;color:#000;border:1px dashed #999;padding:3mm;text-align:center;break-inside:avoid;font-size:10pt;line-height:1.3;overflow-wrap:anywhere}
-.lab svg{width:36mm;height:36mm;max-width:100%}.lab b{display:block;font-size:13pt}.lab small{display:block;font-size:8pt}
-@media print{@page{size:A4;margin:10mm}body{background:#fff}.noprint{display:none!important}#labelPage{padding:0;max-width:none}#labels{grid-template-columns:repeat(3,1fr);margin:0}}
+#qLab .lab{max-width:240px;margin:auto}.lab svg{width:36mm;height:36mm;max-width:100%}.lab b{display:block;font-size:13pt}.lab small{display:block;font-size:8pt}
+@media print{@page{size:A4;margin:10mm}body{background:#fff;font-size:10pt}section{border:0;padding:0}.wrap .link{min-height:0;padding:0}.noprint{display:none!important}#labelPage{padding:0;max-width:none}#labels{grid-template-columns:repeat(3,1fr);margin:0}}
 </style>
 </head>
 <body>
 <main id="app">
-<div class="top"><h1>Meter Readings</h1><div class="row" style="margin:0"><span id="who" class="mute" style="align-self:center"></span><button id="signOut" type="button" hidden>Sign out</button></div></div>
-<p id="msg" role="status"></p>
+<div class="top noprint"><h1>Meterstanden</h1><div class="row" style="margin:0"><span id="who" class="mute" style="align-self:center"></span><button id="signOut" type="button" hidden>Afmelden</button></div></div>
+<p id="msg" class="noprint" role="status"></p>
 
 <section id="start">
-<h2>Sign in</h2>
-<p id="startText" class="mute">Use your De Overmolen account. The readings are kept in SharePoint.</p>
-<div class="row"><button id="signIn" class="main" type="button">Sign in with Microsoft</button><button id="demo" type="button">Try with example data</button></div>
+<h2>Aanmelden</h2>
+<p id="startText" class="mute">Gebruik je account van De Overmolen. De meterstanden worden bewaard in SharePoint.</p>
+<div class="row"><button id="signIn" class="main" type="button">Aanmelden met Microsoft</button><button id="demo" type="button">Proberen met voorbeeldgegevens</button></div>
 </section>
 
 <div id="work" hidden>
+<nav id="tabs" class="seg noscan noprint" aria-label="Pagina's"></nav>
+<div id="page-read">
 <section id="enter">
-<div class="top" style="margin-bottom:12px"><h2 style="margin:0">1. Enter readings</h2><button id="addMeter" type="button">+ Add meter</button></div>
+<div class="top noscan" style="margin-bottom:12px"><h2 style="margin:0">1. Meterstanden invullen</h2><button id="addMeter" type="button">+ Meter toevoegen</button></div>
 <form id="readForm" class="filters">
-<label>Date<input id="date" type="date" required></label>
-<label>Building<select id="fBuilding"></select></label>
-<label>Type<select id="fType"></select></label>
-<label>Search<input id="fText" type="search" placeholder="e.g. 1.1 or PS9-001"></label>
+<label>Datum<input id="date" type="date" required></label>
+<label class="noscan">Gebouw<select id="fBuilding"></select></label>
+<label class="noscan">Type<select id="fType"></select></label>
+<label class="noscan">Zoeken<input id="fText" type="search" placeholder="bv. 1.1 of PS9-001"></label>
 </form>
-<label class="check" style="margin-top:12px"><input id="fOld" type="checkbox">Show old meters too</label>
+<label class="check noscan" style="margin-top:12px"><input id="fOld" type="checkbox">Toon ook oude meters</label>
 <div id="round"></div>
-<div class="row"><button id="save" class="main" form="readForm">Save readings</button><button id="showAll" type="button" hidden>Show all meters</button></div>
+<div class="row"><button id="showAll" type="button" hidden>Toon alle meters</button></div>
 </section>
 
 <section id="detail">
-<h2 id="histTitle">2. Consumption</h2>
-<div id="history">Click a meter in the list to see its consumption.</div>
-<div id="qr" style="margin-top:12px"></div>
+<h2 id="histTitle">2. Verbruik</h2>
+<div id="history">Klik in de lijst op een meter om het verbruik te zien.</div>
+<div id="qr" class="noscan" style="margin-top:12px"></div>
 </section>
 
-<section>
-<h2>3. QR labels</h2>
-<p class="mute">Shows one label for each active meter in the list of step 1. Filter there for fewer labels.</p>
-<button id="openLabels" class="main" type="button">Open label page</button>
+<section class="noscan">
+<h2>3. QR-labels</h2>
+<p class="mute">Toont één label voor elke actieve meter in de lijst van stap 1. Filter daar als je minder labels wilt.</p>
+<button id="openLabels" class="main" type="button">Labelpagina openen</button>
 </section>
 
-<section>
-<h2>4. Export</h2>
-<div class="row"><button id="csv" type="button">Export to Excel (CSV)</button><button id="reload" type="button">Refresh</button></div>
+<section class="noscan">
+<h2>4. Exporteren</h2>
+<div class="row"><button id="csv" type="button">Exporteren naar Excel (CSV)</button><button id="reload" type="button">Vernieuwen</button></div>
 </section>
+</div>
+<div id="page-home" hidden>
+<div id="hBuildings" class="seg pics"></div>
+<div id="hPeriod" class="seg mid"></div>
+<p id="hDates" class="mute" style="text-align:center;margin:10px 0 0"></p>
+<div id="hCards"></div>
+</div>
+<div id="page-track" hidden>
+<div id="tBuildings" class="seg pics"></div>
+<section><div id="tMode" class="seg mid"></div>
+<h2 style="margin-top:14px">Volg je verbruik en productie op</h2>
+<div id="tSeries" class="seg"></div>
+<div id="tFilters"><div class="filters" style="margin-top:12px"><label>Meters<select id="tScope"></select></label><label>Jaar<select id="tYear"></select></label></div>
+<div id="tForm" class="seg" style="margin-top:12px"></div></div>
+<div id="tOut"></div></section>
+</div>
+<div id="page-report" hidden>
+<div id="pBuildings" class="seg pics noprint"></div>
+<section><h2>Verbruiksrapport</h2>
+<div class="filters noprint"><label>Van<input id="pFrom" type="date"></label><label>Tot en met<input id="pTo" type="date"></label></div>
+<div class="row noprint"><button type="button" data-per="year">Dit jaar</button><button type="button" data-per="last">Vorig jaar</button><button type="button" data-per="12">12 maanden</button></div>
+<div id="pOut"></div>
+<div class="row noprint"><button id="pPrint" class="main" type="button">Afdrukken of bewaren als pdf</button><button id="pCsv" type="button">Exporteren naar Excel (CSV)</button></div></section>
+</div>
+<div id="page-check" hidden>
+<div id="cBuildings" class="seg pics"></div>
+<section><h2>Controle van de meterstanden</h2><div id="cOut"></div></section>
+</div>
 </div>
 </main>
 
 <dialog id="mDlg" aria-labelledby="mTitle"><form id="mForm">
 <h2 id="mTitle"></h2>
 <div class="filters">
-<label>Building<select id="mBuilding"></select></label>
-<label id="mNewB">Name of the new building<input id="mNewName" maxlength="80"></label>
-<label id="mNewP">Short code, 2 to 4 letters<input id="mNewPre" maxlength="4" placeholder="e.g. BR"></label>
-<label class="wide">Meter name<input id="mName" required maxlength="200"></label>
-<label>Place<input id="mPlace" maxlength="200" placeholder="e.g. K.03"></label>
-<label>Meter number<input id="mNumber" maxlength="200"></label>
+<label>Gebouw<select id="mBuilding"></select></label>
+<label id="mNewB">Naam van het nieuwe gebouw<input id="mNewName" maxlength="80"></label>
+<label id="mNewP">Korte code, 2 tot 4 letters<input id="mNewPre" maxlength="4" placeholder="bv. BR"></label>
+<label class="wide">Naam van de meter<input id="mName" required maxlength="200"></label>
+<label>Plaats<input id="mPlace" maxlength="200" placeholder="bv. K.03"></label>
+<label>Meternummer<input id="mNumber" maxlength="200"></label>
 <label>Type<select id="mType"></select></label>
-<label>Main or sub-meter<select id="mKind"></select></label>
-<label class="wide">Comments<textarea id="mTip" maxlength="2000"></textarea></label>
-<label class="check wide"><input id="mActive" type="checkbox">In use (untick for an old meter)</label>
-<label id="mSetL" class="wide">Counters on this meter<select id="mSet"><option value="1">One counter</option><option value="2">Day and night</option><option value="4">Day, night and injection</option></select></label>
+<label>Hoofd- of tussenmeter<select id="mKind"></select></label>
+<label class="wide">Opmerkingen<textarea id="mTip" maxlength="2000"></textarea></label>
+<label class="check wide"><input id="mActive" type="checkbox">In gebruik (vink uit voor een oude meter)</label>
+<label id="mSetL" class="wide">Telwerken op deze meter<select id="mSet"><option value="1">Eén telwerk</option><option value="2">Dag en nacht</option><option value="4">Dag, nacht en injectie</option></select></label>
 </div>
-<h3>Counters</h3><div id="mRegs"></div>
-<div class="row"><button id="mAddReg" type="button">+ Add counter</button></div>
+<h3>Telwerken</h3><div id="mRegs"></div>
+<div class="row"><button id="mAddReg" type="button">+ Telwerk toevoegen</button></div>
 <p id="mErr" class="bad" role="alert"></p>
-<div class="row"><button id="mSave" class="main">Save meter</button><button id="mCancel" type="button">Cancel</button><button id="mDel" class="del" type="button">Delete meter</button></div>
+<div class="row"><button id="mSave" class="main">Meter opslaan</button><button id="mCancel" type="button">Annuleren</button><button id="mDel" class="del" type="button">Meter verwijderen</button></div>
 </form></dialog>
 <dialog id="rDlg" aria-labelledby="rTitle"><form id="rForm">
-<h2 id="rTitle">Correct a reading</h2>
-<div class="filters"><label>Date<input id="rDate" type="date" required></label><label><span id="rUnit"></span><input id="rValue" inputmode="decimal" required></label>
-<label class="check wide"><input id="rStart" type="checkbox">New / reset (first reading of a new meter)</label></div>
+<h2 id="rTitle">Meterstand verbeteren</h2>
+<div class="filters"><label>Datum<input id="rDate" type="date" required></label><label><span id="rUnit"></span><input id="rValue" inputmode="decimal" required></label>
+<label class="check wide"><input id="rStart" type="checkbox">Nieuw / reset (eerste stand van een nieuwe meter)</label></div>
 <p id="rErr" class="bad" role="alert"></p>
-<div class="row"><button id="rSave" class="main">Save</button><button id="rCancel" type="button">Cancel</button></div>
+<div class="row"><button id="rSave" class="main">Opslaan</button><button id="rCancel" type="button">Annuleren</button></div>
 </form></dialog>
+<dialog id="qDlg" aria-labelledby="qTitle"><h2 id="qTitle"></h2><p class="mute">De QR-code is automatisch gemaakt. Kleef het label op de meter: wie het scant, ziet meteen deze meter.</p><div id="qLab"></div>
+<div class="row"><button id="qPrint" class="main" type="button">Label afdrukken</button><button id="qClose" type="button">Sluiten</button></div></dialog>
 <div id="labelPage" hidden>
-<div class="noprint"><h1>QR labels</h1><div id="labelInfo" class="mute"></div>
-<div class="row"><button id="doPrint" class="main" type="button">Print or save as PDF</button><button id="back" type="button">Back to readings</button></div></div>
+<div class="noprint"><h1>QR-labels</h1><div id="labelInfo" class="mute"></div>
+<div class="row"><button id="doPrint" class="main" type="button">Afdrukken of bewaren als pdf</button><button id="back" type="button">Terug naar de meterstanden</button></div></div>
 <div id="labels"></div>
 </div>
 
@@ -225,9 +278,9 @@ const NEED = {
   Readings: ['RegisterCode', 'ReadingDate', 'ReadingValue', 'NewStart']
 };
 let db = { meters: [], registers: [], readings: [] }, lists = {}, siteId = '', demo = false, auth = null;
-let current = null, scanned = '', shown = [], drafts = {}, armed = null;
+let current = null, scanned = '', shown = [], drafts = {}, errs = {}, notes = {}, queue = Promise.resolve(), armed = null;
 
-function say(t, bad) { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; }
+function say(t, bad) { $('msg').textContent = t; $('msg').className = bad ? 'noprint bad' : 'noprint'; }
 const fmt = n => n.toLocaleString('nl-BE', { maximumFractionDigits: 3 });
 const pad = n => String(n).padStart(2, '0');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -237,6 +290,11 @@ function parseNum(s) { // accepts 1234,5 and 1234.5, rejects 1.234,5
   return /^\d+([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN;
 }
 const yes = v => v === true || /^(yes|ja|true|1)$/i.test(String(v ?? '').trim());
+// The SharePoint lists keep their English values; the app shows them in Dutch
+const NLD = { Electricity: 'Elektriciteit', Rainwater: 'Regenwater', Heat: 'Warmte', Solar: 'Zonnepanelen', Other: 'Andere', 'Main meter': 'Hoofdmeter', 'Sub-meter': 'Tussenmeter', 'Not stated': 'Niet opgegeven',
+  Consumption: 'Verbruik', Offtake: 'Afname', Injection: 'Injectie', Production: 'Productie', litre: 'liter', Reading: 'Meterstand' };
+const T = v => Object.hasOwn(NLD, v) ? NLD[v] : String(v).replace(/^([\d.]+) day$/, '$1 dag').replace(/^([\d.]+) night$/, '$1 nacht');
+const regName = g => [g.name, g.dir].filter(Boolean).map(T).join(' · ');
 const title = m => [m.place, m.name].filter(Boolean).join(': ');
 
 // ---------- Microsoft sign-in and SharePoint ----------
@@ -245,7 +303,7 @@ async function token() {
   try { return (await auth.acquireTokenSilent({ scopes: CONFIG.scopes, account })).accessToken; }
   catch (e) {
     if (e instanceof msal.InteractionRequiredAuthError) {
-      if (Object.values(drafts).some(d => d.value.trim())) throw new Error('Your sign-in has expired. Write down what you typed, then reload the page.');
+      if (Object.values(drafts).some(d => d.value.trim())) throw new Error('Je aanmelding is verlopen. Noteer wat je hebt ingevuld en laad de pagina opnieuw.');
       await auth.acquireTokenRedirect({ scopes: CONFIG.scopes, account });
     }
     throw e;
@@ -258,7 +316,7 @@ async function graph(path, method = 'GET', body) {
     if ((r.status === 429 || r.status === 503) && i < 4) { await new Promise(k => setTimeout(k, 1000 * (Number(r.headers.get('Retry-After')) || 2 ** i))); continue; }
     if (r.ok) return r.status === 204 ? null : r.json();
     const m = (await r.json().catch(() => ({}))).error?.message || '';
-    const e = new Error(r.status === 403 ? 'No access to the SharePoint site. Ask Ahmed to give you access.' : `SharePoint answered ${r.status}. ${m}`);
+    const e = new Error(r.status === 403 ? 'Geen toegang tot de SharePoint-site. Vraag Ahmed om je toegang te geven.' : `SharePoint gaf fout ${r.status}. ${m}`);
     e.status = r.status; throw e;
   }
 }
@@ -269,12 +327,12 @@ async function findLists() {
   const found = await all(`/sites/${siteId}/lists?$select=id,displayName,webUrl`);
   for (const n of Object.keys(NEED)) {
     const l = found.find(x => x.displayName.trim().toLowerCase() === n.toLowerCase());
-    if (!l) throw new Error(`The app cannot see the list "${n}". Either you or the app has no access to the Meterstanden site yet.`);
+    if (!l) throw new Error(`De app ziet de lijst "${n}" niet. Jij of de app heeft nog geen toegang tot de site Meterstanden.`);
     // Lists made from Excel use names such as field_1 inside, so look each column up by its visible name
     const cols = {};
     for (const c of await all(`/sites/${siteId}/lists/${l.id}/columns`)) if (!c.readOnly || c.displayName === 'Title') cols[c.displayName] ??= c;
     const miss = NEED[n].filter(c => !cols[c]);
-    if (miss.length) throw new Error(`The list "${n}" misses these columns: ${miss.join(', ')}.`);
+    if (miss.length) throw new Error(`In de lijst "${n}" ontbreken deze kolommen: ${miss.join(', ')}.`);
     lists[n] = { id: l.id, webUrl: l.webUrl, cols };
   }
 }
@@ -303,6 +361,7 @@ function index() {
   for (const k in byMeter) byMeter[k].sort((a, b) => a.code.localeCompare(b.code, 'nl', { numeric: true }));
   for (const r of db.readings) (byReg[r.reg] ??= []).push(r);
   for (const k in byReg) byReg[k].sort((a, b) => a.date - b.date);
+  analyse();
 }
 // Create (id empty) or change one row. Values: null clears a field.
 async function write(n, id, title, values) {
@@ -322,11 +381,19 @@ async function addReading(reg, date, value, start) {
 // Says what is wrong with a reading, or nothing. skip = id of the reading being corrected
 function check(g, day, v, start, skip) {
   const l = (byReg[g] || []).filter(r => r.id !== skip), prev = l.filter(r => iso(r.date) < day).at(-1), next = l.find(r => iso(r.date) > day);
-  if (isNaN(v)) return 'Type the number without thousand separators, for example 1234,5.';
-  if (l.some(r => iso(r.date) === day)) return 'There is already a reading for this date. Correct or delete that one.';
-  if (!start && prev && v < prev.value) return `Lower than ${fmt(prev.value)} on ${nl(prev.date)}. Check it, or tick "New / reset" if the meter was replaced.`;
-  if (next && !next.start && v > next.value) return `Higher than ${fmt(next.value)} on ${nl(next.date)}. Check the date and number.`;
+  if (isNaN(v)) return 'Typ het getal zonder punten voor duizendtallen, bijvoorbeeld 1234,5.';
+  if (l.some(r => iso(r.date) === day)) return 'Er is al een meterstand voor deze datum. Verbeter of verwijder die in de tabel eronder.';
+  if (!start && prev && v < prev.value) return `Lager dan ${fmt(prev.value)} op ${nl(prev.date)}. Kijk het na, of vink "Nieuw / reset" aan als de meter vervangen is.`;
+  if (next && !next.start && v > next.value) return `Hoger dan ${fmt(next.value)} op ${nl(next.date)}. Kijk de datum en het getal na.`;
   return '';
+}
+
+// A reading that is possible but far above the normal use has to be confirmed
+function unusual(code, g, date, v, start) {
+  const m = db.meters.find(x => x.code === code), last = (byReg[g] || []).filter(r => r.date < date).at(-1); if (start || !last) return '';
+  const rates = (segs[g] || []).filter(s => s.ok && s.used > 0).map(s => s.used / s.w); if (!rates.length) return '';
+  const used = v - last.value, times = used / Math.max(weight(m.type, last.date, date), 1) / median(rates);
+  return times > 8 && used > 20 ? `Dat is ${fmt(Math.round(times))} keer meer per dag dan normaal (${fmt(used)} sinds ${nl(last.date)}). Kijk het getal na. Klopt het? Klik dan nog eens op Opslaan.` : '';
 }
 
 // ---------- Screens ----------
@@ -340,139 +407,504 @@ function rows(reg) {
   });
 }
 function options(sel, first, values) {
-  const keep = sel.value; sel.replaceChildren(new Option(first, ''), ...values.map(v => new Option(v, v)));
+  const keep = sel.value; sel.replaceChildren(new Option(first, ''), ...values.map(v => new Option(T(v), v)).sort((a, b) => a.text.localeCompare(b.text, 'nl')));
   if (values.includes(keep)) sel.value = keep;
 }
 const uniq = k => [...new Set(db.meters.map(m => m[k]).filter(Boolean))].sort();
 function render() {
-  options($('fBuilding'), 'All buildings', uniq('building')); options($('fType'), 'All types', uniq('type'));
-  renderRound(); renderDetail();
+  options($('fBuilding'), 'Alle gebouwen', uniq('building')); options($('fType'), 'Alle types', uniq('type'));
+  renderRound(); renderDetail(); renderPages();
 }
-function renderRound(errors = {}) {
+function renderRound() {
   const q = $('fText').value.trim().toLowerCase(), b = $('fBuilding').value, t = $('fType').value, box = $('round');
   shown = db.meters.filter(m => scanned ? m.code === scanned : (!m.old || $('fOld').checked) && (!b || m.building === b) && (!t || m.type === t) &&
-    [m.code, m.building, m.place, m.name, m.number].join(' ').toLowerCase().includes(q))
+    [m.code, m.building, m.place, m.name, m.number, T(m.type)].join(' ').toLowerCase().includes(q))
     .sort((x, y) => x.code.localeCompare(y.code, 'nl', { numeric: true }));
-  $('showAll').hidden = !scanned;
-  if (!shown.length) { box.textContent = 'No meters match.'; return; }
-  box.replaceChildren(...shown.map(m => {
-    const d = el('div', 'meter'), open = el('button', 'link');
+  $('showAll').hidden = !scanned; document.body.classList.toggle('scan', !!scanned);
+  if (!shown.length) { box.textContent = 'Geen meters gevonden.'; return; }
+  box.replaceChildren(...shown.map(meterCard));
+}
+function meterCard(m) {
+    const d = el('form', 'meter'), open = el('button', 'link');
     open.type = 'button';
-    open.append(el('b', '', title(m)), el('div', 'mute', [m.code, m.building, m.type, m.old ? 'old meter' : ''].filter(Boolean).join(' · ')));
+    const nm = el('b', '', ' ' + title(m)); nm.prepend(pic(m.type, 20)); open.append(nm, el('div', 'mute', [m.code, m.building, T(m.type), m.old ? 'oude meter' : ''].filter(Boolean).join(' · ')));
     open.onclick = () => { current = m.code; renderDetail(); $('detail').scrollIntoView(); };
-    const head = el('div', 'head'), ed = el('button', '', 'Edit'); ed.type = 'button'; ed.setAttribute('aria-label', 'Edit meter ' + m.code); ed.onclick = () => openMeter(m);
-    head.append(open, ed); d.append(head);
-    if (m.tip) d.append(el('div', 'mute tip', scanned || m.tip.length < 170 ? m.tip : m.tip.slice(0, 160) + '…'));
+    const head = el('div', 'head'), ed = el('button', '', 'Bewerken'); ed.type = 'button'; ed.setAttribute('aria-label', 'Meter bewerken: ' + m.code); ed.onclick = () => openMeter(m);
+    if (scanned) {
+      const f = el('dl', 'facts');
+      for (const [k, v] of [['Code', m.code], ['Gebouw', m.building], ['Plaats', m.place], ['Type', T(m.type)], ['Soort', m.kind && m.kind !== 'Not stated' ? T(m.kind) : ''], ['Meternummer', m.number], ['Opmerking', m.tip], ['Status', m.old ? 'Oude meter, niet meer in gebruik' : '']]) if (v) f.append(el('dt', '', k), el('dd', '', v));
+      d.append(el('h2', '', m.name || m.code), f);
+    } else { head.append(open, ed); d.append(head); }
+    if (m.tip && !scanned) d.append(el('div', 'mute tip', m.tip.length < 170 ? m.tip : m.tip.slice(0, 160) + '…'));
     for (const g of byMeter[m.code] || []) {
       const last = (byReg[g.code] || []).at(-1), dr = drafts[g.code] || {};
       const row = el('div', 'reg'), info = el('div', 'info');
-      info.append(el('span', '', [g.name, g.dir].filter(Boolean).join(' · ')), el('div', 'mute', last ? `last ${fmt(last.value)} ${g.unit} on ${nl(last.date)}` : 'no readings yet'));
-      const i = el('input', errors[g.code] ? 'wrong' : ''); i.inputMode = 'decimal'; i.placeholder = g.unit; i.value = dr.value || '';
-      i.setAttribute('aria-label', `New reading for ${title(m)}, ${g.name}`);
-      const w = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.checked = !!dr.start; w.append(c, 'New / reset');
+      info.append(el('span', '', regName(g)), el('div', 'mute', last ? `laatste: ${fmt(last.value)} ${T(g.unit)} op ${nl(last.date)}` : 'nog geen meterstanden'));
+      const i = el('input', errs[g.code] ? 'wrong' : ''); i.inputMode = 'decimal'; i.placeholder = T(g.unit); i.value = dr.value || '';
+      i.setAttribute('aria-label', `Nieuwe meterstand voor ${title(m)}, ${regName(g)}`);
+      const w = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.checked = !!dr.start; w.append(c, 'Nieuw / reset');
       i.oninput = c.onchange = () => { drafts[g.code] = { value: i.value, start: c.checked }; };
       row.append(info, i, w);
-      if (errors[g.code]) row.append(el('p', 'err bad', errors[g.code]));
+      if (errs[g.code]) row.append(el('p', 'err bad', errs[g.code]));
       d.append(row);
     }
+    if ((byMeter[m.code] || []).length) {
+      const f = el('div', 'foot'), b = el('button', 'main save', 'Opslaan'), n = el('p', notes[m.code]?.bad ? 'bad' : 'mute', notes[m.code]?.text || '');
+      b.setAttribute('aria-label', 'Meterstand opslaan voor ' + m.code); n.setAttribute('role', 'status'); f.append(b, n); d.append(f);
+    } else d.append(el('p', 'mute', 'Deze meter heeft nog geen telwerk. Klik op Bewerken om er een toe te voegen.'));
+    d.dataset.code = m.code; d.noValidate = true;
+    d.onsubmit = e => { e.preventDefault(); saveMeter(m.code); };
     return d;
-  }));
+}
+// Redraws one meter only, so that typing in another meter is not interrupted
+function redraw(code) {
+  const old = [...$('round').children].find(x => x.dataset.code === code), m = db.meters.find(x => x.code === code);
+  if (old && m) old.replaceWith(meterCard(m));
 }
 function cell(tr, x, c, t = 'td') { const e = el(t, c, x); tr.append(e); return e; }
 function renderDetail() {
   const m = db.meters.find(x => x.code === current), box = $('history');
-  $('histTitle').textContent = '2. Consumption' + (m ? `: ${title(m)} (${m.code})` : ''); $('qr').replaceChildren();
-  if (!m) { box.textContent = 'Click a meter in the list to see its consumption.'; return; }
+  $('histTitle').textContent = scanned ? 'Vorige meterstanden' : '2. Verbruik' + (m ? `: ${title(m)} (${m.code})` : ''); $('qr').replaceChildren();
+  if (!m) { box.textContent = 'Klik in de lijst op een meter om het verbruik te zien.'; return; }
   box.replaceChildren();
-  if (m.number) box.append(el('div', 'mute', 'Meter number: ' + m.number));
-  if (m.tip) box.append(el('div', 'mute tip', m.tip));
+  if (m.number && !scanned) box.append(el('div', 'mute', 'Meternummer: ' + m.number));
+  if (m.tip && !scanned) box.append(el('div', 'mute tip', m.tip));
   for (const g of byMeter[m.code] || []) {
-    box.append(el('h3', '', [g.name, g.dir].filter(Boolean).join(' · ')));
-    const l = rows(g.code); if (!l.length) { box.append(el('div', 'mute', 'No readings yet.')); continue; }
+    box.append(el('h3', '', regName(g)));
+    const l = rows(g.code); if (!l.length) { box.append(el('div', 'mute', 'Nog geen meterstanden.')); continue; }
     const max = Math.max(0, ...l.map(r => r.used || 0)), tb = el('table'), h = tb.createTHead().insertRow(), bd = tb.createTBody();
-    cell(h, 'Date', '', 'th'); cell(h, `Reading (${g.unit})`, 'n', 'th'); cell(h, `Used (${g.unit})`, 'n', 'th'); cell(h, 'Per day', 'n', 'th'); cell(h, '', 'barcell', 'th'); cell(h, '', '', 'th');
+    cell(h, 'Datum', '', 'th'); cell(h, `Meterstand (${T(g.unit)})`, 'n', 'th'); cell(h, `Verbruik (${T(g.unit)})`, 'n', 'th'); cell(h, 'Per dag', 'n', 'th'); cell(h, '', 'barcell', 'th'); cell(h, '', '', 'th');
     for (const r of l.reverse()) {
-      const tr = bd.insertRow(); cell(tr, nl(r.date)); cell(tr, fmt(r.value), 'n');
-      cell(tr, r.start ? 'New start' : r.used === null ? '–' : r.used < 0 ? 'Check reading' : fmt(r.used), 'n' + (r.used < 0 ? ' bad' : ''));
+      const tr = bd.insertRow(); cell(tr, nl(r.date)); const vc = cell(tr, fmt(r.value), 'n'), fl = flags.filter(f => f.r?.id === r.id); if (fl.length) vc.append(el('div', 'bad', '⚠ ' + (RULES[fl[0].rule][1] ? 'waarschijnlijk fout' : 'nakijken')));
+      cell(tr, r.start ? 'Nieuwe start' : r.used === null ? '–' : r.used < 0 ? 'Nakijken' : fmt(r.used), 'n' + (r.used < 0 ? ' bad' : ''));
       cell(tr, r.used === null || r.used < 0 ? '–' : fmt(Number(r.perDay.toFixed(2))), 'n');
       const b = cell(tr, '', 'barcell'); if (r.used > 0) { const z = el('div', 'bar'); z.style.width = r.used / max * 100 + '%'; b.append(z); }
-      const c2 = el('button', '', 'Edit'); c2.type = 'button'; c2.setAttribute('aria-label', 'Correct reading of ' + nl(r.date)); c2.onclick = () => openReading(g, r);
-      const x = el('button', 'del', 'Delete'); x.type = 'button'; x.setAttribute('aria-label', 'Delete reading of ' + nl(r.date));
+      const c2 = el('button', '', 'Bewerken'); c2.type = 'button'; c2.setAttribute('aria-label', 'Meterstand verbeteren van ' + nl(r.date)); c2.onclick = () => openReading(g, r);
+      const x = el('button', 'del', 'Verwijderen'); x.type = 'button'; x.setAttribute('aria-label', 'Meterstand verwijderen van ' + nl(r.date));
       x.onclick = () => confirmClick(x, async () => {
         x.disabled = true;
-        try { if (demo) db.readings = db.readings.filter(k => k.id !== r.id); else await remove('Readings', r.id); await loadReadings(); index(); render(); say('Reading deleted.'); }
-        catch (e) { x.disabled = false; say('Not deleted. ' + e.message, true); }
+        try { if (demo) db.readings = db.readings.filter(k => k.id !== r.id); else await remove('Readings', r.id); await loadReadings(); index(); render(); say('Meterstand verwijderd.'); }
+        catch (e) { x.disabled = false; say('Niet verwijderd. ' + e.message, true); }
       });
       cell(tr, '').append(c2, ' ', x);
     }
     const s = el('div', 'scroll'); s.append(tb); box.append(s);
   }
-  if (location.protocol === 'https:') $('qr').append(qrSvg(m.code));
+  if (location.protocol === 'https:') { const p = el('button', '', 'QR-label afdrukken'); p.type = 'button'; p.onclick = () => { showLabels([m]); print(); }; $('qr').append(qrSvg(m.code), p); }
 }
 function confirmClick(b, act) {
   if (armed === b) { armed = null; act(); return; }
-  const t = b.textContent; armed = b; b.textContent = 'Click again to confirm';
+  const t = b.textContent; armed = b; b.textContent = 'Klik nog eens om te bevestigen';
   setTimeout(() => { if (armed === b) armed = null; b.textContent = t; }, 4000);
 }
 function qrSvg(code) {
   const q = qrcode(0, 'M'); q.addData(HOME + '#m=' + encodeURIComponent(code)); q.make();
   const d = el('div'); d.innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); return d.firstChild;
 }
-$('readForm').onsubmit = async e => {
-  e.preventDefault();
-  const todo = Object.entries(drafts).filter(([, d]) => d.value.trim());
-  if (!todo.length) return say('Type at least one reading.', true);
+$('readForm').onsubmit = e => e.preventDefault();
+// Saves the readings of one meter. Saves run one after the other.
+function saveMeter(code) {
+  const regs = (byMeter[code] || []).map(g => g.code), todo = regs.filter(g => drafts[g]?.value.trim()).map(g => [g, { ...drafts[g] }]);
   const day = $('date').value, now = new Date(), date = day === iso(now) ? now : new Date(day + 'T12:00:00');
-  if (day > iso(now)) return say('The date is in the future.', true);
-  $('save').disabled = true; say('Saving…');
-  const errors = {}; let saved = 0;
-  try {
-    await loadReadings(); index(); // someone else may have saved in the meantime
-    for (const [g, d] of todo) {
-      const v = parseNum(d.value), wrong = check(g, day, v, d.start);
-      if (wrong) errors[g] = wrong;
-      else try { await addReading(g, date, v, d.start); delete drafts[g]; saved++; } catch (x) { errors[g] = 'Not saved. ' + x.message; }
-    }
-    await loadReadings(); index();
-  } catch (x) { $('save').disabled = false; renderRound(errors); return say(`${saved} saved. ${x.message}`, true); }
-  $('save').disabled = false;
-  const bad = Object.keys(errors).length;
-  if (bad && Object.keys(errors).some(g => !shown.some(m => (byMeter[m.code] || []).some(k => k.code === g)))) { scanned = ''; $('fText').value = $('fBuilding').value = $('fType').value = ''; $('fOld').checked = true; }
-  renderRound(errors); renderDetail();
-  say(bad ? `${saved} saved, ${bad} not saved. See the red lines.` : `${saved} reading(s) saved` + (demo ? ' (example only).' : ' in SharePoint.'), !!bad);
-  if (bad) document.querySelector('input.wrong')?.focus();
-};
-const clear = () => { scanned = ''; if (location.hash) history.replaceState(null, '', HOME); renderRound(); };
+  const tell = (text, bad) => { notes = { [code]: { text, bad } }; redraw(code); };
+  for (const g of regs) delete errs[g];
+  if (!todo.length) return tell('Vul eerst een meterstand in.', true);
+  if (!day) return tell('Kies bovenaan eerst een datum.', true);
+  if (day > iso(now)) return tell('De datum ligt in de toekomst.', true);
+  tell('Bezig met opslaan…'); const lock = () => { const f = [...$('round').children].find(x => x.dataset.code === code); if (f) for (const x of f.querySelectorAll('input,.save')) x.disabled = true; }; lock();
+  queue = queue.then(async () => {
+    let saved = 0, stop = '';
+    try {
+      await loadReadings(); index(); // someone else may have saved in the meantime
+      for (const [g, d] of todo) {
+        const v = parseNum(d.value), wrong = check(g, day, v, d.start);
+        const odd = wrong || d.ok === d.value ? '' : unusual(code, g, date, v, d.start);
+        if (wrong) errs[g] = wrong;
+        else if (odd) { errs[g] = odd; if (drafts[g]) drafts[g].ok = d.value; }
+        else try { await addReading(g, date, v, d.start); delete drafts[g]; saved++; } catch (x) { errs[g] = 'Niet opgeslagen. ' + x.message; }
+      }
+      await loadReadings(); index();
+    } catch (x) { stop = x.message; }
+    const bad = todo.filter(([g]) => errs[g]).length;
+    if (stop) tell((saved ? `${saved} opgeslagen, maar de lijst is niet vernieuwd. ` : 'Niet opgeslagen. ') + stop, true);
+    else if (bad) tell((saved ? `${saved} opgeslagen, ${bad} niet. ` : 'Niet opgeslagen. ') + 'Kijk naar de rode tekst.', true);
+    else tell(`Opgeslagen voor ${nl(date)}` + (demo ? ' (alleen voorbeeld).' : '.'));
+    if (current === code) renderDetail(); renderPages();
+  });
+}
+const clear = () => { scanned = ''; notes = {}; if (location.hash) history.replaceState(null, '', HOME); renderRound(); renderDetail(); };
 $('fBuilding').onchange = $('fType').onchange = $('fText').oninput = $('fOld').onchange = $('showAll').onclick = clear;
-$('reload').onclick = async () => { say('Loading…'); try { lists = {}; await loadAll(); render(); say('Up to date.'); } catch (e) { say(e.message, true); } };
-$('csv').onclick = () => {
-  const q = s => '"' + String(s).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"', num = n => n === null ? '' : String(n).replace('.', ',');
-  const out = ['Building;Code;Place;Meter;Type;Register;Direction;Unit;Date;Reading;Used;New start'];
-  for (const m of db.meters) for (const g of byMeter[m.code] || []) for (const r of rows(g.code)) out.push([q(m.building), q(m.code), q(m.place), q(m.name), q(m.type), q(g.name), q(g.dir), q(g.unit), iso(r.date), num(r.value), num(r.used), r.start ? 'yes' : ''].join(';'));
-  const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = `meter-readings-${iso(new Date())}.csv`;
+$('reload').onclick = async () => { say('Laden…'); try { lists = {}; notes = {}; await loadAll(); render(); say('Alles is bijgewerkt.'); } catch (e) { say(e.message, true); } };
+const csvText = s => '"' + String(s).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+function download(name, rows) {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = name;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('csv').onclick = () => {
+  const q = csvText, num = n => n === null ? '' : String(n).replace('.', ',');
+  const out = ['Gebouw;Code;Plaats;Meter;Type;Telwerk;Richting;Eenheid;Datum;Meterstand;Verbruik;Nieuwe start'];
+  for (const m of db.meters) for (const g of byMeter[m.code] || []) for (const r of rows(g.code)) out.push([q(m.building), q(m.code), q(m.place), q(m.name), q(T(m.type)), q(T(g.name)), q(T(g.dir)), q(T(g.unit)), iso(r.date), num(r.value), num(r.used), r.start ? 'ja' : ''].join(';'));
+  download(`meterstanden-${iso(new Date())}.csv`, out);
 };
 $('openLabels').onclick = () => {
-  if (location.protocol !== 'https:') return say('Open the app from its GitHub address first. The QR codes must point there.', true);
-  const l = shown.filter(m => !m.old); if (!l.length) return say('There are no active meters in the list.', true);
-  $('labels').replaceChildren(...l.map(m => { const d = el('div', 'lab'); d.append(qrSvg(m.code), el('b', '', m.code), el('div', '', title(m)), el('small', '', `${m.building} · ${m.type}`)); return d; }));
-  $('labelInfo').textContent = `${l.length} labels. Print on A4 at 100% size.` + (demo ? ' These are examples, do not use them.' : '');
-  $('app').hidden = true; $('labelPage').hidden = false; scrollTo(0, 0);
+  if (location.protocol !== 'https:') return say('Open de app eerst via het GitHub-adres. De QR-codes moeten daarnaar verwijzen.', true);
+  const l = shown.filter(m => !m.old); if (!l.length) return say('Er staan geen actieve meters in de lijst.', true);
+  showLabels(l);
 };
+const label = m => { const d = el('div', 'lab'); d.append(qrSvg(m.code), el('b', '', m.code), el('div', '', title(m)), el('small', '', `${m.building} · ${T(m.type)}`)); return d; };
+function showLabels(l) {
+  $('labels').replaceChildren(...l.map(label));
+  $('labelInfo').textContent = `${l.length} label${l.length === 1 ? '' : 's'}. Druk af op A4 op 100% grootte.` + (demo ? ' Dit zijn voorbeelden, gebruik ze niet.' : '');
+  $('app').hidden = true; $('labelPage').hidden = false; scrollTo(0, 0);
+}
+function newLabel(m) {
+  $('qTitle').textContent = `Meter ${m.code} is toegevoegd`; $('qLab').replaceChildren(label(m)); $('qPrint').onclick = () => { $('qDlg').close(); showLabels([m]); print(); }; $('qDlg').showModal();
+}
+$('qClose').onclick = () => $('qDlg').close();
 $('back').onclick = () => { $('labelPage').hidden = true; $('app').hidden = false; };
 $('doPrint').onclick = () => print();
+
+// ---------- Analysis ----------
+// Typical share of the year per month (percent). Used to spread one long period over the months.
+const SHARE = {
+  Solar: [2.5, 4.5, 8.5, 11.5, 13, 13.5, 13.5, 12, 9.5, 6, 3.2, 2.3],
+  Heat: [17, 14.5, 13, 8.5, 4, 1, .3, .3, 2.7, 7.7, 13.5, 17.5].map(x => x * .8 + 20 / 12)
+};
+SHARE.Gas = SHARE.Heat;
+const DAY = 864e5, MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+function weight(type, a, b) { // in "average days"
+  const s = SHARE[type]; if (!s) return (b - a) / DAY;
+  const at = d => { const y = d.getFullYear(), m = d.getMonth(), m0 = new Date(y, m, 1), m1 = new Date(y, m + 1, 1); let x = y * 100; for (let i = 0; i < m; i++) x += s[i]; return x + s[m] * (d - m0) / (m1 - m0); };
+  return (at(b) - at(a)) * 3.6525;
+}
+const RULES = {
+  dup: ['Twee verschillende standen op dezelfde dag', 1], future: ['Datum in de toekomst', 1], swap: ['Dag en nacht omgewisseld', 1], neg: ['Lager dan de vorige stand', 1],
+  high: ['Ongewoon hoog verbruik', 1], litre: ['Waarschijnlijk in liter genoteerd, niet in m³', 1], heat: ['Waarschijnlijk in een andere eenheid genoteerd', 1],
+  reset: ['Meter vervangen of verkeerde stand?', 0], low: ['Bijna geen verbruik meer', 0], stale: ['Al meer dan 13 maanden geen meterstand', 0]
+};
+let segs = {}, flags = [];
+const isOk = r => /gecontroleerd/i.test(r.note || '');
+const median = l => { const s = [...l].sort((a, b) => a - b), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : 0; };
+function analyse() {
+  segs = {}; flags = []; const now = new Date();
+  for (const m of db.meters) {
+    const regs = byMeter[m.code] || [], swapped = new Set();
+    const flag = (rule, g, r, text) => flags.push({ rule, m, g, r, text });
+    for (const g of regs) { // periods between two readings
+      const l = byReg[g.code] || [];
+      segs[g.code] = l.slice(1).map((b, i) => ({ a: l[i], b, start: b.start, used: b.value - l[i].value, w: Math.max(weight(m.type, l[i].date, b.date), .5), ok: !b.start && b.value >= l[i].value }));
+    }
+    for (const g of regs) for (const h of regs) if (g.code < h.code && g.dir === h.dir) for (const s of segs[g.code]) {
+      const t = segs[h.code].find(k => iso(k.b.date) === iso(s.b.date) && iso(k.a.date) === iso(s.a.date)); if (!t || s.start || t.start || (s.used >= 0 && t.used >= 0)) continue;
+      const x = s.b.value - t.a.value, y = t.b.value - s.a.value;
+      if (x >= 0 && y >= 0 && x + y < Math.abs(s.used)) { s.ok = t.ok = false; swapped.add(s).add(t); if (!isOk(s.b)) flag('swap', g, s.b, `Vanaf ${nl(s.b.date)} staat de stand van "${T(h.name)}" bij "${T(g.name)}" en omgekeerd.`); }
+    }
+    for (const g of regs) {
+      const l = byReg[g.code] || [], S = segs[g.code], u = T(g.unit), litre = new Set();
+      for (const r of l) if (r.date - now > DAY) flag('future', g, r, `Datum ${nl(r.date)}.`);
+      // readings in litres before a new start: more than 30 times the use after it
+      if (['Water', 'Rainwater'].includes(m.type)) for (let i = 1; i < S.length; i++) if (S[i].start) {
+        let p = i - 1, q = i + 1; while (p > 0 && !S[p - 1].start) p--; while (q < S.length && !S[q].start) q++;
+        const sum = z => { const k = z.filter(x => x.ok); return k.reduce((n, x) => n + x.used, 0) / (k.reduce((n, x) => n + x.w, 0) || 1); }, before = S.slice(p, i), after = S.slice(i + 1, q);
+        if (!S[i - 1].start && sum(after) > 0 && sum(before) > 30 * sum(after) && !isOk(S[i].a)) { before.forEach(s => { s.ok = false; litre.add(s); }); flag('litre', g, S[i].a, `Stand ${fmt(S[i].a.value)} op ${nl(S[i].a.date)}: gemiddeld ${fmt(Number(sum(before).toFixed(1)))} m³ per dag, daarna nog ${fmt(Number(sum(after).toFixed(2)))} m³.`); }
+      }
+      for (const s of S) {
+        const { a, b } = s; if (swapped.has(s) || litre.has(s)) continue;
+        if (iso(a.date) === iso(b.date) && a.value !== b.value && !s.start) { s.ok = false; if (!isOk(b)) flag('dup', g, b, `${fmt(a.value)} en ${fmt(b.value)} ${u} op ${nl(b.date)}.`); continue; }
+        if (s.start) { if (b.value && b.value < a.value && !isOk(b)) flag('reset', g, b, `Van ${fmt(a.value)} (${nl(a.date)}) naar ${fmt(b.value)} ${u} (${nl(b.date)}).`); continue; }
+        if (s.used < 0) { if (!isOk(b)) flag('neg', g, b, `Van ${fmt(a.value)} (${nl(a.date)}) naar ${fmt(b.value)} ${u} (${nl(b.date)}).`); continue; }
+        if (m.type === 'Heat' && a.value > 0 && a.value < 100 && b.value > 50 * a.value && !isOk(a)) { s.ok = false; flag('heat', g, a, `Stand ${fmt(a.value)} op ${nl(a.date)}, daarna ${fmt(b.value)} op ${nl(b.date)}. Misschien was de eerste in MWh.`); continue; }
+        const others = S.filter(x => x !== s && !x.start && x.used > 0 && !swapped.has(x) && !litre.has(x)).map(x => x.used / x.w), md = median(others), rate = s.used / s.w, times = rate / md;
+        if (others.length > 1 && times > 8 && s.used > 50 && !isOk(b)) { s.ok = false; flag('high', g, b, `${fmt(a.value)} → ${fmt(b.value)} ${u} op ${nl(b.date)}: ${Math.round(times)} keer meer per dag dan normaal.`); }
+        else if (!m.old && s === S.at(-1) && others.length && times < .05 && md * s.w > (u === 'm³' ? 20 : 100) && !isOk(b)) flag('low', g, b, `Maar ${fmt(Number(s.used.toFixed(1)))} ${u} tussen ${nl(a.date)} en ${nl(b.date)}, normaal ongeveer ${fmt(Math.round(md * s.w))}.`);
+      }
+      const last = l.at(-1); if (!m.old && last && now - last.date > 400 * DAY) flag('stale', g, null, `Laatste stand op ${nl(last.date)}.`);
+    }
+  }
+  const order = Object.keys(RULES); flags.sort((x, y) => order.indexOf(x.rule) - order.indexOf(y.rule) || x.g.code.localeCompare(y.g.code, 'nl', { numeric: true }));
+}
+// Measured use of one counter between two dates; cover = share of the period that has usable readings
+function usage(g, type, A, B) {
+  let used = 0, days = 0; const from = [];
+  for (const s of segs[g.code] || []) {
+    if (!s.ok) continue;
+    const a = Math.max(A, s.a.date), b = Math.min(B, s.b.date); if (b <= a) continue;
+    used += s.used * Math.min(1, weight(type, new Date(a), new Date(b)) / s.w); days += b - a; from.push(s);
+  }
+  return { used, cover: days / (B - A), from };
+}
+const isMade = g => g.dir === 'Production' || g.dir === 'Injection';
+const seriesName = (m, g) => (g.dir === 'Injection' ? 'Injectie' : T(m.type));
+const lessYear = d => new Date(d.getFullYear() - 1, d.getMonth(), d.getDate());
+const signed = x => (x > 0 ? '+' : '') + fmt(Math.round(x)) + '%';
+function report(A, B, building) { // one line per meter and direction
+  const out = [], A0 = lessYear(A), B0 = lessYear(B);
+  for (const m of db.meters) {
+    if (building && m.building !== building) continue;
+    const groups = {};
+    for (const g of byMeter[m.code] || []) (groups[seriesName(m, g) + '|' + g.unit] ??= []).push(g);
+    for (const [k, gs] of Object.entries(groups)) {
+      const now = gs.map(g => usage(g, m.type, A, B)), was = gs.map(g => usage(g, m.type, A0, B0)), tot = l => l.reduce((n, x) => n + x.used, 0), cov = l => Math.min(...l.map(x => x.cover));
+      const r = { m, series: k.split('|')[0], unit: gs[0].unit, used: tot(now), cover: cov(now), prev: tot(was), prevCover: cov(was), same: now.some((x, i) => x.from.some(s => was[i].from.includes(s))) };
+      if (m.old && !r.cover && !r.prevCover) continue;
+      r.diff = r.cover > .95 && r.prevCover > .95 && r.prev > 0 && !r.same ? (r.used / r.prev - 1) * 100 : null; out.push(r);
+    }
+  }
+  return out;
+}
+function yearView(list, Y) { // list of [meter, counter]; per month: measured and expected
+  const months = MONTHS.map((_, k) => ({ A: new Date(Y, k, 1), B: new Date(Y, k + 1, 1), act: 0, exp: 0, cover: 0, n: 0 })), cmp = { act: 0, exp: 0, regs: new Set() }; let counted = 0, noHist = 0;
+  for (const [m, g] of list) {
+    const S = (segs[g.code] || []).filter(s => s.ok); if (!S.length) { noHist++; continue; } counted++;
+    for (const M of months) {
+      const u = usage(g, m.type, M.A, M.B), p = usage(g, m.type, lessYear(M.A), lessYear(M.B)); let e = null;
+      if (!m.old) { if (p.cover > .95) e = p.used; else { const h = S.filter(s => s.a.date < M.A), w = h.reduce((n, s) => n + s.w, 0); if (w > 20) e = h.reduce((n, s) => n + s.used, 0) / w * weight(m.type, M.A, M.B); } }
+      M.act += u.used; if (!m.old || u.cover) { M.cover += Math.min(1, u.cover); M.n++; }
+      if (e !== null) { M.exp += e; M.rest = (M.rest || 0) + e * (1 - Math.min(1, u.cover)); }
+      if (u.cover > .95 && p.cover > .95 && !m.old && !u.from.some(s => p.from.includes(s))) { cmp.act += u.used; cmp.exp += p.used; cmp.regs.add(g.code); }
+    }
+  }
+  for (const M of months) M.cover = M.n ? M.cover / M.n : 0;
+  return { months, cmp, counted, noHist };
+}
+// The counters that make up the total of a building: "gebouw totaal", otherwise main meters, otherwise what there is
+function pick(building, series, only) {
+  const l = db.meters.filter(m => m.building === building).flatMap(m => (byMeter[m.code] || []).filter(g => seriesKey(m, g) === series).map(g => [m, g]));
+  if (only) return l.filter(([m]) => m.kind === only);
+  const t = l.filter(([m]) => /gebouw totaal/i.test(m.name) && !m.old); if (t.length) return t;
+  for (const k of ['Main meter', 'Not stated', '', 'Sub-meter']) { const x = l.filter(([m]) => (m.kind || '') === k); if (x.some(([m]) => !m.old)) return x; }
+  return l;
+}
+const seriesKey = (m, g) => (g.dir === 'Injection' ? 'Injection' : m.type) + '|' + g.unit;
+const allSeries = () => { const s = [...new Set(db.meters.flatMap(m => (byMeter[m.code] || []).map(g => seriesKey(m, g))))], o = ['Electricity', 'Gas', 'Heat', 'Water', 'Rainwater', 'Solar', 'Injection']; return s.sort((a, b) => (o.indexOf(a.split('|')[0]) + 1 || 99) - (o.indexOf(b.split('|')[0]) + 1 || 99)); };
+const seriesText = k => T(k.split('|')[0]), made = k => /^(Solar|Injection)\|/.test(k);
+const buildings = b => b ? [b] : uniq('building');
+const amount = (v, unit) => unit === 'kWh' && v >= 10000 ? [fmt(Number((v / 1000).toFixed(v < 1e5 ? 2 : 1))), 'MWh'] : [fmt(v < 100 ? Number(v.toFixed(1)) : Math.round(v)), T(unit)];
+// ---------- Pictograms ----------
+const PIC = {
+  Electricity: ['#c98500', '<path d="M13 2 5 13.5h6L10 22l9-12.5h-6.200z"/>'],
+  Gas: ['#d95926', '<path d="M12 2.500c.6 3.700 5.800 6 5.800 11.500a5.800 5.800 0 0 1-11.600 0c0-2.400 1.200-3.900 2.400-5.200.3 1.600 1 2.400 1.900 2.700C10 8.500 10.300 5 12 2.500z"/>'],
+  Heat: ['#c0392b', '<path d="M4 8v11M8 8v11M12 8v11M16 8v11M20 8v11M3 10h18M3 17h18M8 5c0-1.500 1-1.500 1-3M14 5c0-1.500 1-1.500 1-3"/>'],
+  Water: ['#2a78d6', '<path d="M12 2.500C9 7 5.500 10.300 5.500 14.500a6.500 6.500 0 0 0 13 0C18.500 10.300 15 7 12 2.500zM9 15a3 3 0 0 0 3 3"/>'],
+  Rainwater: ['#1a86a8', '<path d="M7 14a4 4 0 0 1-.4-8A5.500 5.500 0 0 1 17 7a3.500 3.500 0 0 1 .5 7zM8 17l-1 3M12.500 17l-1 3M17 17l-1 3"/>'],
+  Solar: ['#e07b00', '<circle cx="12" cy="12" r="4.200"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900 7 7M17 17l2.100 2.100M4.900 19.100 7 17M17 7l2.100-2.100"/>'],
+  Injection: ['#6a55c2', '<path d="M12 3v11M7.500 7.500 12 3l4.500 4.500M4 14v6h16v-6"/>'],
+  Other: ['#5a6a64', '<circle cx="12" cy="12" r="9"/><path d="m12 12 4-4"/>'],
+  building: ['currentColor', '<path d="M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3"/>'],
+  all: ['currentColor', '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>'],
+  read: ['currentColor', '<circle cx="12" cy="12" r="9"/><path d="M12 13l3.500-4.500M7 16h10"/>'],
+  chart: ['currentColor', '<path d="M4 20V11h3.500v9M10.200 20V4h3.500v16M16.500 20v-6H20v6M3 20h18"/>'],
+  line: ['currentColor', '<path d="M3 20h18M4 16l5-5 4 3 7-8"/>'],
+  report: ['currentColor', '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"/>'],
+  check: ['currentColor', '<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5"/>'],
+  date: ['currentColor', '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>'],
+  up: ['currentColor', '<path d="M12 20V5M6 11l6-6 6 6"/>'], down: ['currentColor', '<path d="M12 4v15M6 13l6 6 6-6"/>'],
+  warn: ['currentColor', '<path d="M12 3 2 20.500h20zM12 10v5M12 17.500v.5"/>']
+};
+function pic(k, size = 22) {
+  const [c, p] = PIC[k] || PIC.Other, s = el('span', 'pic'); // fixed drawings only, no data from the lists
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${c}" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`; return s;
+}
+function segmented(box, list, value, set) {
+  box.replaceChildren(...list.map(([v, text, icon]) => { const b = el('button', v === value ? 'on' : ''); b.type = 'button'; b.setAttribute('aria-pressed', v === value); if (icon) b.append(pic(icon, 20)); b.append(el('span', '', text)); b.onclick = () => set(v); return b; }));
+}
+// ---------- Pages ----------
+const view = { page: 'read', building: '', period: 'year', mode: 'use', series: '', scope: '', year: new Date().getFullYear(), form: 'bar' };
+function openPage(p) { view.page = p; renderPages(); scrollTo(0, 0); }
+function renderPages() {
+  if (scanned) view.page = 'read';
+  if (view.building && !uniq('building').includes(view.building)) view.building = '';
+  const n = flags.filter(f => f.rule !== 'stale').length;
+  segmented($('tabs'), [['read', 'Meterstanden', 'read'], ['home', 'Overzicht', 'all'], ['track', 'Opvolging', 'chart'], ['report', 'Rapport', 'report'], ['check', 'Controle' + (n ? ` (${n})` : ''), 'check']], view.page, openPage);
+  for (const p of ['read', 'home', 'track', 'report', 'check']) $('page-' + p).hidden = p !== view.page;
+  ({ home: renderHome, track: renderTrack, report: renderReport, check: renderCheck })[view.page]?.();
+}
+const chips = (id, after) => segmented($(id), [['', 'Alle gebouwen', 'all'], ...uniq('building').map(b => [b, b, 'building'])], view.building, b => { view.building = b; view.scope = ''; after(); });
+function period(k) {
+  const n = new Date(), y = n.getFullYear(), t = new Date(y, n.getMonth(), n.getDate() + 1);
+  return k === 'last' ? [new Date(y - 1, 0, 1), new Date(y, 0, 1)] : k === '12' ? [new Date(y - 1, n.getMonth(), n.getDate() + 1), t] : [new Date(y, 0, 1), t];
+}
+function total(list, A, B) {
+  const A0 = lessYear(A), B0 = lessYear(B), r = { used: 0, n: 0, full: 0, cover: 0, single: 0, act: 0, exp: 0, cmp: 0, until: null };
+  for (const [m, g] of list) {
+    const u = usage(g, m.type, A, B); r.used += u.used;
+    if (m.old) continue; // an old meter counts for its use, not for completeness
+    r.n++; r.cover += Math.min(1, u.cover); if (u.cover > .95) r.full++; if ((byReg[g.code] || []).length < 2) r.single++;
+    for (const s of u.from) if (!r.until || s.b.date > r.until) r.until = s.b.date;
+    const p = usage(g, m.type, A0, B0); if (u.cover > .95 && p.cover > .95 && !u.from.some(s => p.from.includes(s))) { r.act += u.used; r.exp += p.used; r.cmp++; }
+  }
+  r.cover = r.n ? r.cover / r.n : 0; return r;
+}
+function bar(share, color) { const o = el('div', 'track'), i = el('div'); i.style.width = Math.max(0, Math.min(100, share)) + '%'; if (color) i.style.background = color; o.append(i); return o; }
+function fact(icon, text, c) { const d = el('div', 'fact ' + (c || '')); d.append(pic(icon, 18), el('span', '', text)); return d; }
+function renderHome() {
+  chips('hBuildings', renderHome);
+  segmented($('hPeriod'), [['year', 'Dit jaar'], ['last', 'Vorig jaar'], ['12', '12 maanden']], view.period, p => { view.period = p; renderHome(); });
+  const [A, B] = period(view.period), cards = [];
+  $('hDates').textContent = `${view.building || 'Alle gebouwen'}: ${nl(A)} t.e.m. ${nl(new Date(B - DAY / 2))}`;
+  for (const k of allSeries()) {
+    const list = buildings(view.building).flatMap(b => pick(b, k)); if (!list.some(([m]) => !m.old)) continue;
+    const t = total(list, A, B), [type, unit] = k.split('|'), c = el('div', 'card'), h = el('button', 'cardhead'), big = el('div', 'big');
+    h.type = 'button'; h.setAttribute('aria-label', `${seriesText(k)}: opvolging openen`); h.onclick = () => { view.mode = made(k) ? 'make' : 'use'; view.series = k; view.scope = ''; openPage('track'); };
+    if (t.cover) { const [v, u] = amount(t.used, unit); big.append(el('b', '', v), ' ' + u); } else big.append(el('b', '', '–'));
+    const tx = el('div'); tx.append(big, el('div', 'mute', seriesText(k))); h.append(pic(type, 40), tx, el('span', 'chev', '›')); c.append(h);
+    const f = el('div', 'facts2');
+    if (!t.cover) f.append(fact('date', t.single === t.n ? 'Nog maar één meterstand. Na de volgende opname zie je hier het verbruik.' : 'Geen bruikbare meterstanden in deze periode.'));
+    else {
+      f.append(fact('date', t.cover > .95 ? 'Volledig gemeten' : `Voor ${Math.round(t.cover * 100)}% gemeten, tot ${nl(new Date(Math.min(t.until, B)))}`, t.cover > .95 ? '' : 'warn'));
+      if (t.cmp && t.exp) { const x = (t.act / t.exp - 1) * 100; f.append(fact(x > 0 ? 'up' : 'down', `${signed(x)} tegenover een jaar eerder`)); }
+      const days = (B - A) / DAY; if (/Water|Rainwater/.test(type) && t.cover > .95) f.append(fact(type, `${fmt(Math.round(t.used * 1000 / days))} liter per dag`));
+      if (t.full && t.full < t.n) f.append(fact('read', `${t.full} van ${t.n} tellers volledig gemeten`));
+    }
+    c.append(f);
+    if (!view.building && t.cover) { // use per building
+      const l = uniq('building').map(b => { const x = pick(b, k); return x.length ? [b, total(x, A, B)] : null; }).filter(x => x && x[1].n), max = Math.max(...l.map(x => x[1].used), 1), box = el('div', 'per');
+      for (const [b, x] of l.sort((p, q) => q[1].used - p[1].used)) {
+        const r = el('button', 'prow'); r.type = 'button'; r.onclick = () => { view.building = b; renderHome(); scrollTo(0, 0); };
+        const top = el('div', 'ptop'), nm = el('span'); nm.append(pic('building', 16), ' ' + b); top.append(nm, el('span', '', x.cover ? amount(x.used, unit).join(' ') + (x.cover < .95 ? ' *' : '') : 'geen gegevens'));
+        r.append(top, bar(x.used / max * 100, PIC[type]?.[0])); box.append(r);
+      }
+      c.append(box); if (l.some(x => x[1].cover && x[1].cover < .95)) c.append(el('div', 'mute', '* niet volledig gemeten in deze periode'));
+    }
+    if (type === 'Solar') { // own use = production minus injection, only when both are fully measured
+      let p = 0, j = 0, ok = 0;
+      for (const b of buildings(view.building)) { const s = pick(b, k), i = pick(b, 'Injection|' + unit); if (!s.length || !i.length) continue; const x = total(s, A, B), y = total(i, A, B); if (x.full === x.n && y.full === y.n && x.used >= y.used) { p += x.used; j += y.used; ok++; } }
+      if (ok && p) { const own = (1 - j / p) * 100, q = el('p', 'own'); q.append(`${view.building ? '' : ok + ' gebouw(en): '}`, el('b', '', fmt(Number(own.toFixed(1))) + '%'), ' van de zonnestroom is zelf gebruikt'); c.append(q, bar(own)); }
+    }
+    cards.push(c);
+  }
+  $('hCards').replaceChildren(...cards); if (!cards.length) $('hCards').textContent = 'Geen meters gevonden.';
+}
+// ---------- Follow-up: measured against expected ----------
+const NS = 'http://www.w3.org/2000/svg', sv = (t, a, x) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (x !== undefined) e.textContent = x; return e; };
+function niceMax(v) { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 4, 6, 8, 10].map(x => x * p).find(x => x >= v); }
+function trackList() {
+  const one = view.scope.startsWith('m:') && db.meters.find(m => m.code === view.scope.slice(2));
+  return one ? (byMeter[one.code] || []).filter(g => seriesKey(one, g) === view.series).map(g => [one, g]) : buildings(view.building).flatMap(b => pick(b, view.series, view.scope === 'sub' ? 'Sub-meter' : ''));
+}
+function renderTrack() {
+  chips('tBuildings', renderTrack);
+  segmented($('tMode'), [['use', 'Verbruik'], ['make', 'Productie']], view.mode, m => { view.mode = m; view.series = ''; view.scope = ''; renderTrack(); });
+  const inB = new Set(db.meters.filter(m => !view.building || m.building === view.building).flatMap(m => (byMeter[m.code] || []).map(g => seriesKey(m, g))));
+  const tabs = allSeries().filter(k => inB.has(k) && made(k) === (view.mode === 'make')); if (!tabs.includes(view.series)) { view.series = tabs[0] || ''; view.scope = ''; }
+  segmented($('tSeries'), tabs.map(k => [k, seriesText(k) + (tabs.filter(x => seriesText(x) === seriesText(k)).length > 1 ? ` (${T(k.split('|')[1])})` : ''), k.split('|')[0]]), view.series, k => { view.series = k; view.scope = ''; renderTrack(); });
+  segmented($('tForm'), [['bar', 'Per maand', 'chart'], ['line', 'Opgeteld', 'line']], view.form, f => { view.form = f; renderTrack(); });
+  const out = $('tOut'); out.replaceChildren(); $('tFilters').hidden = !view.series; if (!view.series) { out.textContent = 'Geen meters gevonden.'; return; }
+  const ms = db.meters.filter(m => (!view.building || m.building === view.building) && (byMeter[m.code] || []).some(g => seriesKey(m, g) === view.series)).sort((a, b) => a.code.localeCompare(b.code, 'nl', { numeric: true })), sc = $('tScope');
+  sc.replaceChildren(new Option('Totaal van het gebouw', ''), ...(ms.some(m => m.kind === 'Sub-meter') ? [new Option('Alle tussenmeters', 'sub')] : []), ...ms.map(m => new Option(`${m.code} · ${title(m)}${m.old ? ' (oud)' : ''}`, 'm:' + m.code))); if (!view.building) sc.options[0].text = 'Totaal van alle gebouwen';
+  sc.value = view.scope; if (sc.selectedIndex < 0) { view.scope = sc.value = ''; }
+  const now = new Date(), first = Math.min(...db.readings.map(r => r.date.getFullYear()), now.getFullYear()), ys = []; for (let y = now.getFullYear(); y >= first; y--) ys.push(y);
+  $('tYear').replaceChildren(...ys.map(y => new Option(y, y))); $('tYear').value = view.year;
+  const list = trackList(), unit = view.series.split('|')[1], type = view.series.split('|')[0], U = T(unit), Y = yearView(list, view.year), M = Y.months, act = M.reduce((n, m) => n + m.act, 0), rest = M.reduce((n, m) => n + (m.rest || 0), 0);
+  const tiles = el('div', 'tiles'), tile = (a, b, c, d) => { const t = el('div', 'tile'), v = el('div', 'big'); v.append(el('b', '', b), c ? ' ' + c : ''); t.append(el('div', 'mute', a), v); if (d) t.append(el('div', 'mute', d)); tiles.append(t); };
+  const full = M.filter(m => m.cover > .95).length;
+  tile(view.mode === 'make' ? 'Gemeten productie' : 'Gemeten verbruik', ...(act || full ? amount(act, unit) : ['–', '']), `${full} van 12 maanden volledig gemeten`);
+  if (rest > 0) tile(`Prognose voor heel ${view.year}`, ...amount(act + rest, unit), 'gemeten + verwacht voor de rest');
+  if (Y.cmp.regs.size && Y.cmp.exp) { const x = (Y.cmp.act / Y.cmp.exp - 1) * 100; tile('Tegenover vorig jaar', signed(x), '', `zelfde maanden, ${Y.cmp.regs.size} van ${Y.counted} tellers`); }
+  else tile('Tegenover vorig jaar', '–', '', 'nog niet te berekenen: te weinig meterstanden');
+  if (act || rest) out.append(chart(M, view.form, type, U), tiles); else out.append(el('p', '', 'Geen verbruik te berekenen voor dit jaar. Er zijn minstens twee goede meterstanden nodig.'), tiles);
+  const note = []; if (Y.noHist) note.push(`${Y.noHist} van ${Y.noHist + Y.counted} tellers hebben nog geen twee bruikbare meterstanden en tellen niet mee.`);
+  note.push('Een lange periode tussen twee standen is over de maanden verdeeld' + (SHARE[type] ? ' met een gemiddeld seizoen (meer ' + (type === 'Solar' ? 'zon in de zomer' : 'verwarming in de winter') + ').' : ', elke dag evenveel.') + ' Hoe vaker je de meter opneemt, hoe juister de maanden.');
+  note.push('Verwacht = dezelfde maand vorig jaar. Als die ontbreekt: het gemiddelde van de vorige standen.'); out.append(el('p', 'mute', note.join(' ')));
+  const d = el('details'), tb = el('table'), hd = tb.createTHead().insertRow(), bd = tb.createTBody(); d.append(el('summary', '', 'Tabel met de cijfers')); for (const x of ['Maand', `Gemeten (${U})`, `Verwacht (${U})`, 'Gemeten deel']) cell(hd, x, x === 'Maand' ? '' : 'n', 'th');
+  M.forEach((m, i) => { const r = bd.insertRow(); cell(r, `${MONTHS[i]} ${view.year}`); cell(r, m.cover ? fmt(Math.round(m.act)) : '–', 'n'); cell(r, m.exp ? fmt(Math.round(m.exp)) : '–', 'n'); cell(r, Math.round(m.cover * 100) + '%', 'n'); }); const w = el('div', 'scroll'); w.append(tb); d.append(w); out.append(d);
+  // years next to each other
+  const yt = el('table'), yh = yt.createTHead().insertRow(), yb = yt.createTBody(); for (const x of ['Jaar', `Gemeten (${U})`, 'Gemeten deel', '']) cell(yh, x, /^(Jaar|)$/.test(x) ? '' : 'n', 'th');
+  const yr = ys.slice(0, 8).map(y => { const t = total(list, new Date(y, 0, 1), new Date(y + 1, 0, 1)); return [y, t.used, t.cover]; }).filter(x => x[1] || x[2]), mx = Math.max(...yr.map(x => x[1]), 1);
+  for (const [y, u, c] of yr) { const r = yb.insertRow(); cell(r, y); cell(r, fmt(Math.round(u)), 'n'); cell(r, Math.round(c * 100) + '%', 'n'); cell(r, '', 'barcell').append(bar(u / mx * 100, PIC[type]?.[0])); }
+  if (yr.length) { const q = el('div', 'scroll'); q.append(yt); out.append(el('h3', '', 'Per jaar'), q); }
+}
+function chart(M, form, type, U) {
+  const box = el('div', 'chart'), W = Math.max(300, Math.min(868, $('tOut').clientWidth || 700)), H = W < 500 ? 230 : 290, L = 52, R = 8, TOP = 12, BOT = 28, color = PIC[type]?.[0] || 'var(--acc)', tip = el('div', 'tip2'); tip.hidden = true;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': `${T(type)} per maand in ${view.year}, gemeten en verwacht. De cijfers staan in de tabel eronder.` });
+  let sum = 0; const cum = M.map(m => { const a = sum += m.act; return a; }), known = M.reduce((k, m, i) => m.cover > 0 ? i : k, -1); let e = known >= 0 ? cum[known] : 0; const prog = M.map((m, i) => { if (i < known) return null; e += i === known ? (m.rest || 0) : m.exp; return e; });
+  const top = niceMax(form === 'bar' ? Math.max(...M.map(m => Math.max(m.act, m.exp))) : Math.max(sum, e)), y = v => TOP + (H - TOP - BOT) * (1 - v / top), step = (W - L - R) / 12;
+  for (let i = 0; i <= 4; i++) { const v = top * i / 4; svg.append(sv('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)' }), sv('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'ax' }, fmt(Number(v.toFixed(2))))); }
+  const col = (x, w, v, a) => { const h = y(0) - y(v); if (h < .5) return; const r = Math.min(4, w / 2, h); svg.append(sv('path', { d: `M${x} ${y(0)}V${y(v) + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${y(0)}z`, ...a })); };
+  if (form === 'bar') M.forEach((m, i) => { const w = Math.min(24, step * .38), x = L + step * i + step / 2; col(x - w - 1, w, m.act, { fill: color }); col(x + 1, w, m.exp, { fill: 'var(--exp)' }); });
+  else {
+    const px = i => L + step * i, end = known >= 0 ? px(known + (M[known].cover > .95 ? 1 : M[known].cover)) : px(0), pts = [[px(0), y(0)], ...cum.slice(0, known + 1).map((v, i) => [i === known ? end : px(i + 1), y(v)])], p2 = [[end, y(known >= 0 ? cum[known] : 0)], ...prog.map((v, i) => v === null || (i === known && !M[i].rest) ? null : [px(i + 1), y(v)]).filter(Boolean)];
+    if (known >= 0) svg.append(sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L') + `L${pts.at(-1)[0]} ${y(0)}z`, fill: color, opacity: .18 }), sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L'), fill: 'none', stroke: color, 'stroke-width': 2 }));
+    svg.append(sv('path', { d: 'M' + p2.map(p => p.join(' ')).join('L'), fill: 'none', stroke: 'var(--mute)', 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+  }
+  M.forEach((m, i) => {
+    svg.append(sv('text', { x: L + step * i + step / 2, y: H - 8, 'text-anchor': 'middle', class: 'ax' }, MONTHS[i]));
+    const hit = sv('rect', { x: L + step * i, y: TOP, width: step, height: H - TOP - BOT, fill: 'transparent' }); svg.append(hit);
+    const show = () => {
+      tip.replaceChildren(el('b', '', `${MONTHS[i]} ${view.year}`)); const line = (c, t, v) => { const d = el('div'), k = el('i'); k.style.background = c; d.append(k, `${t}: `, el('b', '', v)); tip.append(d); };
+      if (form === 'bar') { line(color, 'Gemeten', m.cover ? `${fmt(Math.round(m.act))} ${U}` : 'geen stand'); if (m.exp) line('var(--exp)', 'Verwacht', `${fmt(Math.round(m.exp))} ${U}`); if (m.cover && m.cover < .95) tip.append(el('div', '', `voor ${Math.round(m.cover * 100)}% gemeten`)); }
+      else { if (i <= known) line(color, 'Gemeten sinds 1 jan', `${fmt(Math.round(cum[i]))} ${U}`); if (prog[i] !== null) line('var(--mute)', 'Prognose', `${fmt(Math.round(prog[i]))} ${U}`); }
+      tip.hidden = false; tip.style.left = Math.min(Math.max((L + step * (i + .5)) / W * box.clientWidth - tip.offsetWidth / 2, 0), box.clientWidth - tip.offsetWidth) + 'px';
+    };
+    hit.onpointerenter = hit.onpointerdown = show; hit.onpointerleave = () => { tip.hidden = true; };
+  });
+  const lg = el('div', 'legend'), k = (c, t) => { const s = el('span'), i = el('i'); i.style.background = c; s.append(i, t); lg.append(s); }; k(color, 'Gemeten'); k(form === 'bar' ? 'var(--exp)' : 'var(--mute)', form === 'bar' ? 'Verwacht' : 'Prognose');
+  box.append(lg, svg, tip); return box;
+}
+$('tScope').onchange = () => { view.scope = $('tScope').value; renderTrack(); }; $('tYear').onchange = () => { view.year = Number($('tYear').value); renderTrack(); };
+let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide && view.page === 'track' && !$('work').hidden) { wide = innerWidth; renderTrack(); } });
+// ---------- Report between two dates ----------
+function setDates(k) { const [A, B] = period(k); $('pFrom').value = iso(A); $('pTo').value = iso(new Date(B - DAY / 2)); renderReport(); }
+let lastReport = [];
+function renderReport() {
+  chips('pBuildings', renderReport); if (!$('pFrom').value && !$('pTo').value) return setDates('last');
+  const out = $('pOut'), A = new Date($('pFrom').value + 'T00:00'), B = new Date($('pTo').value + 'T00:00'); B.setDate(B.getDate() + 1); lastReport = [];
+  if (isNaN(A) || isNaN(B) || B <= A) { out.textContent = 'Kies een begindatum en een einddatum die later valt.'; return; }
+  const all = lastReport = report(A, B, view.building); out.replaceChildren(el('p', 'mute', `Verbruik van ${nl(A)} t.e.m. ${nl(new Date(B - DAY / 2))}. Als er op die datums geen meterstand is, rekent de app het verbruik uit tussen de dichtste standen.`));
+  const pct = x => x.cover ? Math.round(Math.min(1, x.cover) * 100) + '%' : '–', head = (t, l) => { const h = t.createTHead().insertRow(); l.forEach(([x, n]) => cell(h, x, n ? 'n' : '', 'th')); return t.createTBody(); };
+  for (const b of buildings(view.building)) {
+    const l = all.filter(r => r.m.building === b); if (!l.length) continue;
+    const h = el('h2', 'bhead'); h.append(pic('building', 24), ' ' + b); out.append(h);
+    const t = el('table'), bd = head(t, [['Totaal'], ['Verbruik', 1], ['Gemeten', 1], ['Een jaar eerder', 1], ['Verschil', 1]]);
+    for (const k of allSeries()) { const p = pick(b, k); if (!p.length) continue; const x = total(p, A, B), z = total(p, lessYear(A), lessYear(B)), u = T(k.split('|')[1]), r = bd.insertRow(), c = cell(r, ''); c.append(pic(k.split('|')[0], 20), ' ' + seriesText(k)); cell(r, x.cover ? `${fmt(Math.round(x.used))} ${u}` : '–', 'n'); cell(r, pct(x), 'n' + (x.cover < .95 ? ' bad' : '')); cell(r, z.cover > .95 ? `${fmt(Math.round(z.used))} ${u}` : '–', 'n'); cell(r, x.cmp === x.n && x.n && x.exp ? signed((x.act / x.exp - 1) * 100) : '–', 'n'); }
+    const s = el('div', 'scroll'); s.append(t); out.append(s);
+    const d = el('details'), t2 = el('table'), b2 = head(t2, [['Meter'], ['Verbruik', 1], ['Gemeten', 1], ['Een jaar eerder', 1], ['Verschil', 1]]); d.append(el('summary', '', `Alle meters van ${b} (${l.length})`));
+    for (const x of l.sort((p, q) => p.m.code.localeCompare(q.m.code, 'nl', { numeric: true }))) { const r = b2.insertRow(), c = cell(r, '', 'wrap'), k = el('button', 'link'); k.type = 'button'; k.append(el('b', '', x.m.code), ' ' + title(x.m), el('span', 'mute', ` · ${x.series}${x.m.kind && x.m.kind !== 'Not stated' ? ' · ' + T(x.m.kind) : ''}${x.m.old ? ' · oud' : ''}`)); k.onclick = () => showMeter(x.m); c.append(k); cell(r, x.cover ? `${fmt(Number(x.used.toFixed(x.used < 100 ? 1 : 0)))} ${T(x.unit)}` : '–', 'n'); cell(r, pct(x), 'n' + (x.cover < .95 ? ' bad' : '')); cell(r, x.prevCover > .95 ? `${fmt(Number(x.prev.toFixed(x.prev < 100 ? 1 : 0)))} ${T(x.unit)}` : '–', 'n'); cell(r, x.diff === null ? '–' : signed(x.diff), 'n'); }
+    const s2 = el('div', 'scroll'); s2.append(t2); d.append(s2); out.append(d);
+  }
+  out.append(el('p', 'mute', '"Gemeten" is het deel van de periode met bruikbare meterstanden. Rood = onvolledig: het echte verbruik ligt hoger. Het totaal telt de hoofdmeters; tussenmeters tellen niet mee, anders is het dubbel. Rode fouten van de pagina Controle tellen niet mee. "Verschil" verschijnt pas als er een meterstand tussen beide jaren ligt.'));
+}
+for (const b of document.querySelectorAll('[data-per]')) b.onclick = () => setDates(b.dataset.per);
+$('pFrom').onchange = $('pTo').onchange = renderReport;
+$('pPrint').onclick = () => { const d = [...document.querySelectorAll('#pOut details')], o = d.map(x => x.open); d.forEach(x => { x.open = true; }); print(); d.forEach((x, i) => { x.open = o[i]; }); };
+$('pCsv').onclick = () => { const q = csvText, n = x => String(Number(x.toFixed(3))).replace('.', ','); download(`verbruik-${$('pFrom').value}-${$('pTo').value}.csv`, ['Gebouw;Code;Plaats;Meter;Meternummer;Soort;Type;Eenheid;Van;Tot en met;Verbruik;Gemeten %;Een jaar eerder;Verschil %', ...lastReport.map(r => [q(r.m.building), q(r.m.code), q(r.m.place), q(r.m.name), q(r.m.number), q(T(r.m.kind || '')), q(r.series), q(T(r.unit)), $('pFrom').value, $('pTo').value, r.cover ? n(r.used) : '', Math.round(Math.min(1, r.cover) * 100), r.prevCover > .95 ? n(r.prev) : '', r.diff === null ? '' : n(r.diff)].join(';'))]); };
+// ---------- Check: readings that are probably wrong ----------
+function showMeter(m) { scanned = ''; $('fText').value = m.code; $('fBuilding').value = $('fType').value = ''; $('fOld').checked = m.old || $('fOld').checked; current = m.code; view.page = 'read'; render(); $('detail').scrollIntoView(); }
+function renderCheck() {
+  chips('cBuildings', renderCheck); const l = flags.filter(f => !view.building || f.m.building === view.building), out = $('cOut'), bad = l.filter(f => RULES[f.rule][1]).length;
+  const regs = db.meters.filter(m => !m.old && (!view.building || m.building === view.building)).flatMap(m => byMeter[m.code] || []), one = regs.filter(g => (byReg[g.code] || []).length === 1).length, none = regs.filter(g => !(byReg[g.code] || []).length).length;
+  const tiles = el('div', 'tiles'); for (const [a, b, c] of [['Waarschijnlijk fout', bad, 'bad'], ['Na te kijken', l.length - bad, ''], ['Maar één meterstand', one, ''], ['Zonder meterstand', none, '']]) { const t = el('div', 'tile'), v = el('div', 'big ' + (b ? c : '')); v.append(el('b', '', b)); t.append(el('div', 'mute', a), v); tiles.append(t); }
+  const open = new Set([...out.querySelectorAll('details[open]')].map(d => d.dataset.rule)); out.replaceChildren(tiles);
+  if (!l.length) out.append(el('p', '', 'Geen verdachte meterstanden gevonden.'));
+  for (const [rule, [text, sev]] of Object.entries(RULES)) {
+    const x = l.filter(f => f.rule === rule); if (!x.length) continue;
+    const d = el('details', 'rule'), s = el('summary', sev ? 'bad' : ''); d.dataset.rule = rule; d.open = open.has(rule); s.append(pic(sev ? 'warn' : 'read', 20), ` ${text} (${x.length})`); d.append(s);
+    for (const f of x) {
+      const r = el('div', 'flag'), i = el('div'), b = el('div', 'row'), o = el('button', '', 'Openen'); i.append(el('b', '', `${f.m.code} · ${title(f.m)}`), el('div', 'mute', `${f.m.building} · ${regName(f.g)}`), el('div', '', f.text)); o.type = 'button'; o.onclick = () => showMeter(f.m); b.append(o);
+      if (f.r && !['future', 'neg', 'swap', 'dup'].includes(rule)) { const k = el('button', '', 'Is juist'); k.type = 'button'; k.onclick = () => approve(f, k); b.append(k); }
+      r.append(i, b); d.append(r);
+    }
+    out.append(d);
+  }
+  out.append(el('p', 'mute', 'Klik op Openen om de stand te verbeteren of te verwijderen. Klik op "Is juist" als de stand klopt: de melding verdwijnt dan voor iedereen. "Waarschijnlijk fout" telt niet mee in de rapporten.'));
+}
+async function approve(f, b) {
+  b.disabled = true; const note = [f.r.note, 'Gecontroleerd ' + nl(new Date())].filter(Boolean).join('; ');
+  try { if (demo) db.readings.find(r => r.id === f.r.id).note = note; else { if (!lists.Readings.cols.Note) throw new Error('De kolom "Note" ontbreekt in de lijst Readings.'); await write('Readings', f.r.id, '', { Note: note }); } await loadReadings(); index(); render(); say(`${f.m.code}: gemarkeerd als juist.`); }
+  catch (e) { b.disabled = false; say('Niet opgeslagen. ' + e.message, true); }
+}
 
 // ---------- Correct a reading ----------
 let rNow = null;
 function openReading(g, r) {
-  rNow = { g, r }; $('rTitle').textContent = `Correct a reading: ${g.code}`; $('rUnit').textContent = `Reading (${g.unit})`;
+  rNow = { g, r }; $('rTitle').textContent = `Meterstand verbeteren: ${g.code}`; $('rUnit').textContent = `Meterstand (${T(g.unit)})`;
   $('rDate').value = iso(r.date); $('rValue').value = String(r.value).replace('.', ','); $('rStart').checked = r.start; $('rErr').textContent = ''; $('rDlg').showModal();
 }
 $('rCancel').onclick = () => $('rDlg').close();
 $('rForm').onsubmit = async e => {
   e.preventDefault();
   const { g, r } = rNow, day = $('rDate').value, v = parseNum($('rValue').value), start = $('rStart').checked;
-  if (day > iso(new Date())) return void ($('rErr').textContent = 'The date is in the future.');
+  if (day > iso(new Date())) return void ($('rErr').textContent = 'De datum ligt in de toekomst.');
   $('rSave').disabled = true; $('rErr').textContent = '';
   try {
     await loadReadings(); index();
@@ -480,7 +912,7 @@ $('rForm').onsubmit = async e => {
     const date = day === iso(r.date) ? r.date : new Date(day + 'T12:00:00');
     if (demo) Object.assign(db.readings.find(x => x.id === r.id), { date, value: v, start });
     else await write('Readings', r.id, stamp(g.code, date), { ReadingDate: utc(date), ReadingValue: v, NewStart: start });
-    await loadReadings(); index(); render(); $('rDlg').close(); say('Reading corrected.');
+    await loadReadings(); index(); render(); $('rDlg').close(); say('Meterstand verbeterd.');
   } catch (x) { $('rErr').textContent = x.message; }
   $('rSave').disabled = false;
 };
@@ -489,14 +921,14 @@ $('rForm').onsubmit = async e => {
 const NEWB = '\u0000new';
 let mNow = null, mRegs = [];
 const choices = (n, c, fallback) => [...new Set([...(lists[n]?.cols[c]?.choice?.choices || fallback)])];
-const fill = (sel, l, v) => { sel.replaceChildren(...(v && !l.includes(v) ? [v, ...l] : l).map(x => new Option(x, x))); if (v) sel.value = v; };
+const fill = (sel, l, v) => { sel.replaceChildren(...(v && !l.includes(v) ? [v, ...l] : l).map(x => new Option(T(x), x))); if (v) sel.value = v; };
 const unitFor = t => ['Gas', 'Water', 'Rainwater'].includes(t) ? 'm³' : 'kWh';
 const dirFor = t => t === 'Electricity' ? 'Offtake' : t === 'Solar' ? 'Production' : 'Consumption';
 const hasReadings = code => !!(byReg[code] || []).length;
 function openMeter(m) {
   mNow = m || null;
-  $('mTitle').textContent = m ? `Edit meter ${m.code}` : 'Add a meter';
-  const b = $('mBuilding'); b.replaceChildren(...uniq('building').map(x => new Option(x, x)), ...(m ? [] : [new Option('New building…', NEWB)]));
+  $('mTitle').textContent = m ? `Meter ${m.code} bewerken` : 'Meter toevoegen';
+  const b = $('mBuilding'); b.replaceChildren(...uniq('building').map(x => new Option(x, x)), ...(m ? [] : [new Option('Nieuw gebouw…', NEWB)]));
   b.value = m ? m.building : $('fBuilding').value || b.options[0].value; b.disabled = !!m;
   $('mNewName').value = $('mNewPre').value = '';
   fill($('mType'), choices('Meters', 'MeterType', ['Electricity', 'Gas', 'Water', 'Rainwater', 'Heat', 'Solar', 'Other']), m?.type || 'Electricity');
@@ -504,24 +936,24 @@ function openMeter(m) {
   $('mName').value = m?.name || ''; $('mPlace').value = m?.place || ''; $('mNumber').value = m?.number || ''; $('mTip').value = m?.tip || ''; $('mActive').checked = !m?.old;
   $('mSetL').hidden = !!m; $('mSet').value = '1'; $('mErr').textContent = '';
   mRegs = m ? (byMeter[m.code] || []).map(g => ({ ...g })) : []; if (!m) preset(); else drawRegs();
-  $('mDel').hidden = !m || (byMeter[m.code] || []).some(g => hasReadings(g.code)); $('mDel').textContent = 'Delete meter';
+  $('mDel').hidden = !m || (byMeter[m.code] || []).some(g => hasReadings(g.code)); $('mDel').textContent = 'Meter verwijderen';
   newBuilding(); $('mDlg').showModal(); $('mName').focus();
 }
 function newBuilding() { const n = $('mBuilding').value === NEWB; $('mNewB').hidden = $('mNewP').hidden = !n; }
 function preset() {
   const t = $('mType').value, u = unitFor(t), n = $('mSet').value;
-  mRegs = n === '1' ? [{ name: 'Reading', dir: dirFor(t), unit: u }] : [{ name: '1.8.1 day', dir: 'Offtake', unit: 'kWh' }, { name: '1.8.2 night', dir: 'Offtake', unit: 'kWh' }];
-  if (n === '4') mRegs.push({ name: '2.8.1 day', dir: 'Injection', unit: 'kWh' }, { name: '2.8.2 night', dir: 'Injection', unit: 'kWh' });
+  mRegs = n === '1' ? [{ name: 'Meterstand', dir: dirFor(t), unit: u }] : [{ name: '1.8.1 dag', dir: 'Offtake', unit: 'kWh' }, { name: '1.8.2 nacht', dir: 'Offtake', unit: 'kWh' }];
+  if (n === '4') mRegs.push({ name: '2.8.1 dag', dir: 'Injection', unit: 'kWh' }, { name: '2.8.2 nacht', dir: 'Injection', unit: 'kWh' });
   drawRegs();
 }
 function drawRegs() {
   $('mRegs').replaceChildren(...mRegs.map(g => {
     const d = el('div', 'counter'), lab = (t, i) => { const l = el('label', '', t); l.append(i); return l; };
-    const n = el('input'); n.value = g.name; n.maxLength = 100; n.oninput = () => { g.name = n.value; };
+    const n = el('input'); n.value = T(g.name); n.maxLength = 100; n.oninput = () => { g.name = n.value; };
     const r = el('select'); fill(r, choices('Registers', 'Direction', ['Consumption', 'Offtake', 'Injection', 'Production']), g.dir); r.onchange = () => { g.dir = r.value; };
     const u = el('select'); fill(u, choices('Registers', 'Unit', ['kWh', 'MWh', 'GJ', 'm³', 'litre']), g.unit); u.onchange = () => { g.unit = u.value; };
-    d.append(lab(g.code ? `Name (${g.code})` : 'Name', n), lab('Direction', r), lab('Unit', u));
-    const x = el('button', 'del', 'Remove'); x.type = 'button'; x.disabled = !!g.code && hasReadings(g.code); if (x.disabled) x.title = 'This counter has readings';
+    d.append(lab(g.code ? `Naam (${g.code})` : 'Naam', n), lab('Richting', r), lab('Eenheid', u));
+    const x = el('button', 'del', 'Weghalen'); x.type = 'button'; x.disabled = !!g.code && hasReadings(g.code); if (x.disabled) x.title = 'Dit telwerk heeft meterstanden';
     x.onclick = () => { mRegs = mRegs.filter(k => k !== g); drawRegs(); }; d.append(x); return d;
   }));
 }
@@ -541,17 +973,17 @@ $('mForm').onsubmit = async e => {
   const isNew = $('mBuilding').value === NEWB, building = isNew ? $('mNewName').value.trim() : $('mBuilding').value, pre = isNew ? $('mNewPre').value.trim().toUpperCase() : '';
   const v = { place: $('mPlace').value.trim(), name: $('mName').value.trim(), type: $('mType').value, kind: $('mKind').value, number: $('mNumber').value.trim(), old: !$('mActive').checked, tip: $('mTip').value.trim() };
   for (const g of mRegs) g.name = g.name.trim();
-  if (!v.name) return fail('Fill in the meter name.');
-  if (isNew && !building) return fail('Fill in the name of the new building.');
-  if (isNew && !/^[A-Z][A-Z0-9]{1,3}$/.test(pre)) return fail('The short code must be 2 to 4 letters or digits and start with a letter.');
-  if (!mRegs.length) return fail('A meter needs at least one counter.');
-  if (mRegs.some(g => !g.name) || new Set(mRegs.map(g => g.name + g.dir)).size < mRegs.length) return fail('Give every counter its own name.');
-  $('mSave').disabled = true; $('mErr').textContent = 'Saving…'; let code = mNow?.code, made = false;
+  if (!v.name) return fail('Vul de naam van de meter in.');
+  if (isNew && !building) return fail('Vul de naam van het nieuwe gebouw in.');
+  if (isNew && !/^[A-Z][A-Z0-9]{1,3}$/.test(pre)) return fail('De korte code moet 2 tot 4 letters of cijfers hebben en met een letter beginnen.');
+  if (!mRegs.length) return fail('Een meter heeft minstens één telwerk nodig.');
+  if (mRegs.some(g => !g.name) || new Set(mRegs.map(g => T(g.name).toLowerCase() + g.dir)).size < mRegs.length) return fail('Geef elk telwerk een eigen naam.');
+  $('mSave').disabled = true; $('mErr').textContent = 'Bezig met opslaan…'; let code = mNow?.code, made = false;
   try {
     if (!mNow) {
       await loadAll(); // take codes into account that someone else just used
-      if (isNew && db.meters.some(m => m.building.toLowerCase() === building.toLowerCase())) throw new Error('This building exists already. Choose it from the list.');
-      if (isNew && db.meters.some(m => prefixOf(m.code) === pre)) throw new Error(`The short code ${pre} is already used by another building.`);
+      if (isNew && db.meters.some(m => m.building.toLowerCase() === building.toLowerCase())) throw new Error('Dit gebouw bestaat al. Kies het in de lijst.');
+      if (isNew && db.meters.some(m => prefixOf(m.code) === pre)) throw new Error(`De korte code ${pre} is al in gebruik voor een ander gebouw.`);
       code = nextCode(building, pre);
     }
     if (demo) {
@@ -569,10 +1001,10 @@ $('mForm').onsubmit = async e => {
     }
     await loadAll(); current = code;
     if (!mNow) { scanned = ''; $('fText').value = code; $('fBuilding').value = $('fType').value = ''; }
-    render(); $('mDlg').close(); say(mNow ? `Meter ${code} is changed.` : `Meter ${code} is added. You can print its label in step 3.`);
+    render(); $('mDlg').close(); say(mNow ? `Meter ${code} is gewijzigd.` : `Meter ${code} is toegevoegd.`); if (!mNow && location.protocol === 'https:') newLabel(db.meters.find(m => m.code === code));
   } catch (x) {
-    if (made && !demo) { await loadAll().catch(() => {}); render(); $('mDlg').close(); say(`Meter ${code} is saved, but not all counters. Open it with Edit and check them. ${x.message}`, true); }
-    else fail('Not saved. ' + x.message);
+    if (made && !demo) { await loadAll().catch(() => {}); render(); $('mDlg').close(); say(`Meter ${code} is opgeslagen, maar niet alle telwerken. Klik op Bewerken en kijk ze na. ${x.message}`, true); }
+    else fail('Niet opgeslagen. ' + x.message);
   }
   $('mSave').disabled = false;
 };
@@ -580,11 +1012,11 @@ $('mDel').onclick = () => confirmClick($('mDel'), async () => {
   $('mDel').disabled = true;
   try {
     await loadReadings(); index(); const l = byMeter[mNow.code] || [];
-    if (l.some(g => hasReadings(g.code))) throw new Error('This meter has readings now. Untick "In use" instead.');
+    if (l.some(g => hasReadings(g.code))) throw new Error('Deze meter heeft intussen meterstanden. Vink in de plaats "In gebruik" uit.');
     if (demo) { db.registers = db.registers.filter(g => g.meter !== mNow.code); db.meters = db.meters.filter(m => m.code !== mNow.code); }
     else { for (const g of l) await remove('Registers', g.id); await remove('Meters', mNow.id); }
-    await loadAll(); render(); $('mDlg').close(); say(`Meter ${mNow.code} is deleted.`);
-  } catch (x) { $('mErr').textContent = 'Not deleted. ' + x.message; }
+    await loadAll(); render(); $('mDlg').close(); say(`Meter ${mNow.code} is verwijderd.`);
+  } catch (x) { $('mErr').textContent = 'Niet verwijderd. ' + x.message; }
   $('mDel').disabled = false;
 });
 
@@ -592,33 +1024,32 @@ function openScan() {
   const c = (location.hash.match(/^#m=([\w%.-]+)$/) || [])[1]; if (!c || $('work').hidden) return;
   let code = ''; try { code = decodeURIComponent(c); } catch {}
   const m = db.meters.find(x => x.code === code);
-  if (!m) return say(`Meter ${code} is not in the SharePoint list.`, true);
-  scanned = current = m.code; $('date').value = iso(new Date()); render(); say('Scanned: ' + m.code);
-  $('enter').scrollIntoView(); $('round').querySelector('input')?.focus({ preventScroll: true });
+  if (!m) return say(`Meter ${code} staat niet in de SharePoint-lijst.`, true);
+  scanned = current = m.code; $('date').value = iso(new Date()); render(); say(''); scrollTo(0, 0);
 }
 addEventListener('hashchange', openScan);
 addEventListener('beforeunload', e => { if (Object.values(drafts).some(d => d.value.trim())) e.preventDefault(); });
 
 async function start() {
-  $('start').hidden = true; say('Loading…');
+  $('start').hidden = true; say('Laden…');
   try {
-    await loadAll(); $('work').hidden = false; $('date').value = iso(new Date()); render(); say(demo ? 'Example data. Nothing is saved.' : '');
+    await loadAll(); $('work').hidden = false; $('date').value = iso(new Date()); render(); say(demo ? 'Voorbeeldgegevens. Er wordt niets opgeslagen.' : '');
     openScan();
   } catch (e) { $('start').hidden = false; say(e.message, true); }
 }
 $('demo').onclick = () => {
   demo = true; const D = (y, m, d) => new Date(y, m - 1, d, 12);
   db = { meters: [
-      { id: 'm1', kind: 'Main meter', code: 'EX-001', building: 'Example building', place: 'Cellar', name: 'App 1.1 - main meter', type: 'Electricity', number: '12345', tip: '', old: false },
-      { id: 'm2', kind: '', code: 'EX-002', building: 'Example building', place: 'Cellar', name: 'App 1.1 - water', type: 'Water', number: '67890', tip: 'The meter is behind the door.', old: false },
-      { id: 'm3', kind: '', code: 'EX-003', building: 'Second building', place: 'Roof', name: 'Rainwater', type: 'Rainwater', number: '', tip: '', old: false }],
+      { id: 'm1', kind: 'Main meter', code: 'EX-001', building: 'Voorbeeldgebouw', place: 'Kelder', name: 'App 1.1 - hoofdmeter', type: 'Electricity', number: '12345', tip: '', old: false },
+      { id: 'm2', kind: '', code: 'EX-002', building: 'Voorbeeldgebouw', place: 'Kelder', name: 'App 1.1 - water', type: 'Water', number: '67890', tip: 'De meter is achter de deur.', old: false },
+      { id: 'm3', kind: '', code: 'EX-003', building: 'Tweede gebouw', place: 'Dak', name: 'Regenwater', type: 'Rainwater', number: '', tip: '', old: false }],
     registers: [{ id: 'g1', code: 'EX-001-1', meter: 'EX-001', name: '1.8.1 day', unit: 'kWh', dir: 'Offtake' }, { id: 'g2', code: 'EX-001-2', meter: 'EX-001', name: '1.8.2 night', unit: 'kWh', dir: 'Offtake' },
       { id: 'g3', code: 'EX-002-1', meter: 'EX-002', name: 'Reading', unit: 'm³', dir: 'Consumption' }, { id: 'g4', code: 'EX-003-1', meter: 'EX-003', name: 'Reading', unit: 'm³', dir: 'Consumption' }],
     readings: [['EX-001-1', 1000, 1310.5, 1500], ['EX-001-2', 800, 1010, 1204], ['EX-002-1', 40, 47, 55], ['EX-003-1', 170, 175, 178]].flatMap(([r, ...v]) => v.map((x, i) => ({ id: r + i, reg: r, date: D(2026, 7 + i * 2, 1), value: x, start: false, note: '' }))) };
   start();
 };
 (async () => {
-  if (!CONFIG.clientId) { $('signIn').hidden = true; $('startText').textContent = 'The app is not connected yet: fill in the clientId at the top of index.html. You can already look around with example data.'; return; }
+  if (!CONFIG.clientId) { $('signIn').hidden = true; $('startText').textContent = 'De app is nog niet verbonden: vul bovenaan in index.html de clientId in. Je kunt al rondkijken met voorbeeldgegevens.'; return; }
   try {
     if (/^#m=/.test(location.hash)) sessionStorage.setItem('scan', location.hash);
     auth = new msal.PublicClientApplication({
@@ -632,7 +1063,7 @@ $('demo').onclick = () => {
     auth.setActiveAccount(a); $('who').textContent = a.name || a.username; $('signOut').hidden = false; $('signOut').onclick = () => auth.logoutRedirect({ account: a });
     const s = sessionStorage.getItem('scan'); sessionStorage.removeItem('scan'); if (s && !/^#m=/.test(location.hash)) history.replaceState(null, '', HOME + s);
     start();
-  } catch (e) { say('Sign-in did not work. ' + (e.errorMessage || e.message), true); }
+  } catch (e) { say('Aanmelden is niet gelukt. ' + (e.errorMessage || e.message), true); }
 })();
 </script>
 </body>
